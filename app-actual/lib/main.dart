@@ -66,6 +66,7 @@ class SobremesaApp extends StatelessWidget {
       navigationRailTheme: const NavigationRailThemeData(
         backgroundColor: Color(0xFFE4EFE4),
         indicatorColor: Color(0xFFBBD9BD),
+        selectedLabelTextStyle: TextStyle(fontWeight: FontWeight.w700),
       ),
       inputDecorationTheme: const InputDecorationTheme(
         filled: true,
@@ -92,6 +93,10 @@ class SobremesaApp extends StatelessWidget {
       textTheme: ThemeData.light().textTheme.apply(
         bodyColor: _ink,
         displayColor: _ink,
+      ).copyWith(
+        bodyMedium: const TextStyle(fontSize: 16, height: 1.45, color: _ink),
+        bodyLarge: const TextStyle(fontSize: 18, height: 1.45, color: _ink),
+        titleMedium: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _ink),
       ),
     ),
     home: const SobremesaShell(),
@@ -255,10 +260,10 @@ class _SobremesaShellState extends State<SobremesaShell> {
                 if (wide)
                   NavigationRail(
                     scrollable: true,
-                    minWidth: 68,
-                    minExtendedWidth: 180,
-                    extended: width >= 1180,
-                    labelType: width >= 1180
+                    minWidth: 72,
+                    minExtendedWidth: 156,
+                    extended: width >= 1440,
+                    labelType: width >= 1440
                         ? NavigationRailLabelType.none
                         : NavigationRailLabelType.selected,
                     leading: Padding(
@@ -266,7 +271,7 @@ class _SobremesaShellState extends State<SobremesaShell> {
                         horizontal: 4,
                         vertical: 16,
                       ),
-                      child: width >= 1180
+                      child: width >= 1440
                           ? const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -303,7 +308,7 @@ class _SobremesaShellState extends State<SobremesaShell> {
                       child: Container(
                         margin: wide
                             ? const EdgeInsets.symmetric(
-                                horizontal: 10,
+                            horizontal: 6,
                                 vertical: 8,
                               )
                             : EdgeInsets.zero,
@@ -642,7 +647,9 @@ class HomePage extends StatelessWidget {
             const SizedBox(height: 12),
             LayoutBuilder(
               builder: (context, box) {
-                final columns = box.maxWidth >= 800
+                // The compact rail leaves enough room for four useful, readable
+                // recipe cards on desktop without making the board feel sparse.
+                final columns = box.maxWidth >= 720
                     ? 4
                     : box.maxWidth >= 600
                     ? 3
@@ -735,7 +742,8 @@ class HomePage extends StatelessWidget {
                                   maxLines: 2,
                                   style: const TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 15,
+                                    fontSize: 17,
+                                    height: 1.2,
                                   ),
                                 ),
                               ),
@@ -755,6 +763,7 @@ class HomePage extends StatelessWidget {
                                       if (r.minutes != null) '${r.minutes} min',
                                       ...r.tags,
                                     ].join(' · '),
+                                    style: const TextStyle(fontSize: 14),
                                   ),
                                 ),
                               Padding(
@@ -1283,14 +1292,14 @@ class ProfilePage extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
           decoration: BoxDecoration(
-            color: const Color(0xFFE2EDE5),
+            color: const Color(0xFF204F43),
             borderRadius: BorderRadius.circular(16),
           ),
-          child: Column(
+          child: Row(
             children: [
               CircleAvatar(
                 radius: 42,
-                backgroundColor: _sageLight,
+                backgroundColor: const Color(0xFFF5D696),
                 backgroundImage: journal.portrait.isEmpty
                     ? null
                     : MemoryImage(base64Decode(journal.portrait)),
@@ -1298,52 +1307,72 @@ class ProfilePage extends StatelessWidget {
                     ? const Icon(Icons.person, size: 44, color: _sage)
                     : null,
               ),
-              if (kIsWeb)
-                TextButton.icon(
-                  icon: const Icon(Icons.add_a_photo_outlined),
-                  label: Text(
-                    journal.portrait.isEmpty ? 'Añadir foto' : 'Cambiar foto',
-                  ),
-                  onPressed: () async {
-                    try {
-                      final photo = await pickPurchasePhoto();
-                      if (photo != null && context.mounted) {
-                        await _saveFoodData(
-                          context,
-                          () => journal.setPortrait(photo),
-                        );
-                      }
-                    } catch (_) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('No se pudo leer la foto.'),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      journal.displayName,
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      journal.household.isEmpty
+                          ? 'Personaliza tu espacio y tus objetivos.'
+                          : '${journal.household} · ${journal.members.length + 1} personas',
+                      style: const TextStyle(color: Color(0xFFE1EFE1), fontSize: 16),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            side: const BorderSide(color: Color(0xFFBBD9BD)),
                           ),
-                        );
-                      }
-                    }
-                  },
+                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          label: const Text('Editar nombre'),
+                          onPressed: () async {
+                            final name = await _foodInput(
+                              context,
+                              title: 'Editar perfil',
+                              label: 'Nombre',
+                              initial: journal.displayName,
+                              validator: _requiredText,
+                            );
+                            if (name != null && context.mounted) {
+                              await _saveFoodData(context, () => journal.rename(name));
+                            }
+                          },
+                        ),
+                        if (kIsWeb)
+                          TextButton.icon(
+                            style: TextButton.styleFrom(foregroundColor: const Color(0xFFF5D696)),
+                            icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                            label: Text(journal.portrait.isEmpty ? 'Añadir foto' : 'Cambiar foto'),
+                            onPressed: () async {
+                              try {
+                                final photo = await pickPurchasePhoto();
+                                if (photo != null && context.mounted) {
+                                  await _saveFoodData(context, () => journal.setPortrait(photo));
+                                }
+                              } catch (_) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('No se pudo leer la foto.')),
+                                  );
+                                }
+                              }
+                            },
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
-              const SizedBox(height: 4),
-              TextButton.icon(
-                icon: const Icon(Icons.edit_outlined),
-                label: Text(
-                  journal.displayName,
-                  style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(color: _sage, fontWeight: FontWeight.w700),
-                ),
-                onPressed: () async {
-                  final name = await _foodInput(
-                    context,
-                    title: 'Editar perfil',
-                    label: 'Nombre',
-                    initial: journal.displayName,
-                    validator: _requiredText,
-                  );
-                  if (name != null && context.mounted) {
-                    await _saveFoodData(context, () => journal.rename(name));
-                  }
-                },
               ),
             ],
           ),
