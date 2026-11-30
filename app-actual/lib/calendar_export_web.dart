@@ -1,0 +1,69 @@
+import 'dart:js_interop';
+
+import 'package:web/web.dart' as web;
+
+void downloadCalendar(String contents) {
+  final file = web.Blob(
+    [contents.toJS].toJS,
+    web.BlobPropertyBag(type: 'text/calendar;charset=utf-8'),
+  );
+  final url = web.URL.createObjectURL(file);
+  final anchor = web.HTMLAnchorElement()
+    ..href = url
+    ..download = 'sobremesa.ics';
+  web.document.body?.append(anchor);
+  anchor.click();
+  anchor.remove();
+  Future<void>.delayed(
+    const Duration(seconds: 1),
+    () => web.URL.revokeObjectURL(url),
+  );
+}
+
+bool browserAlertsGranted() {
+  try {
+    return web.Notification.permission == 'granted';
+  } catch (_) {
+    return false;
+  }
+}
+
+Future<bool> requestBrowserAlerts() async {
+  try {
+    return (await web.Notification.requestPermission().toDart).toDart ==
+        'granted';
+  } catch (_) {
+    return false;
+  }
+}
+
+void notifyFromBrowser(String title, String message) {
+  if (!browserAlertsGranted()) return;
+  try {
+    web.Notification(title, web.NotificationOptions(body: message));
+  } catch (_) {
+    // The in-app reminder is still shown if this browser cannot display a system notification.
+  }
+}
+
+@JS('sobremesaPickPhoto')
+external JSPromise<JSString?> _pickPhoto();
+Future<String?> pickPurchasePhoto() async =>
+    (await _pickPhoto().toDart)?.toDart;
+
+@JS('sobremesaMashFilm')
+external void _showMashFilm();
+void showMashFilm() => _showMashFilm();
+
+@JS('sobremesaCurryFilm')
+external void _showCurryFilm();
+void showCurryFilm() => _showCurryFilm();
+
+@JS('sobremesaSalmonFilm')
+external void _showSalmonFilm();
+void showSalmonFilm() => _showSalmonFilm();
+@JS('sobremesaPastaFilm') external void _showPastaFilm(); void showPastaFilm() => _showPastaFilm();
+
+@JS('sobremesaToastFilm')
+external void _showToastFilm();
+void showToastFilm() => _showToastFilm();

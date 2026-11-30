@@ -1,0 +1,6 @@
+# Flutter-generated files
+**/.dart_tool/
+**/build/
+**/.flutter-plugins-dependencies
+**/.flutter-plugins
+**/coverage/

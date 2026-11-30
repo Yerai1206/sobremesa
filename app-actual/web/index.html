@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Planifica tus comidas y compara tu cesta entre supermercados.">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="sobremesa">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Sobremesa</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <!--
+    You can customize the "flutter_bootstrap.js" script.
+    This is useful to provide a custom configuration to the Flutter loader
+    or to give the user feedback during the initialization process.
+
+    For more details:
+    * https://docs.flutter.dev/platform-integration/web/initialization
+  -->
+  <script src="flutter_bootstrap.js" async></script>
+<script>
+    window.sobremesaPickPhoto = () => new Promise((resolve, reject) => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.oncancel = () => resolve(null);
+      input.onchange = async () => {
+        const file = input.files[0];
+        if (!file) return resolve(null);
+        const url = URL.createObjectURL(file);
+        try {
+          const image = new Image();
+          image.src = url;
+          await image.decode();
+          const canvas = document.createElement('canvas');
+          const size = Math.max(image.width, image.height);
+          const ratio = Math.min(1, 360 / size);
+          canvas.width = Math.max(1, Math.round(image.width * ratio));
+          canvas.height = Math.max(1, Math.round(image.height * ratio));
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = 'white';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.78).split(',')[1]);
+        } catch (error) { reject(error); }
+        finally { URL.revokeObjectURL(url); }
+      };
+      input.click();
+    });
+  </script>
+<dialog id="mash-film" aria-label="Puré cremoso con mantequilla" style="padding:0;border:0;border-radius:18px;width:min(880px,94vw);background:#fcf4df;color:#203f35">
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;font:600 18px system-ui"><span>Puré cremoso con mantequilla</span><button autofocus aria-label="Cerrar vídeo" style="border:0;border-radius:12px;padding:10px 14px;cursor:pointer" onclick="this.closest('dialog').close()">Cerrar</button></div>
+  <video controls playsinline preload="none" poster="recetas/pure-portada.jpg" style="display:block;width:100%;max-height:75vh" src="recetas/pure-cremoso.mp4"></video>
+</dialog>
+<script>
+window.sobremesaMashFilm = () => {
+  const dialog=document.getElementById('mash-film'), video=dialog.querySelector('video');
+  dialog.onclose=()=>video.pause();
+  dialog.showModal();
+  video.currentTime=0;
+  video.play().catch(()=>{});
+};
+</script>
+<dialog id="curry-film" aria-label="Arroz al curry" style="padding:0;border:0;border-radius:18px;width:min(880px,94vw);background:#fcf4df;color:#203f35">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;font:600 18px system-ui"><span>Arroz al curry con pollo y verduras</span><button autofocus aria-label="Cerrar vídeo" style="border:0;border-radius:12px;padding:10px 14px;cursor:pointer" onclick="this.closest('dialog').close()">Cerrar</button></div>
+<video controls playsinline preload="none" poster="recetas/arroz-curry.jpg" style="display:block;width:100%;max-height:75vh" src="recetas/arroz-curry.mp4"></video></dialog>
+<script>window.sobremesaCurryFilm=()=>{const d=document.getElementById('curry-film'),v=d.querySelector('video');d.onclose=()=>v.pause();d.showModal();v.currentTime=0;v.play().catch(()=>{});};</script>
+<dialog id="salmon-film" aria-label="Salmón al horno" style="padding:0;border:0;border-radius:18px;width:min(880px,94vw);background:#fcf4df;color:#203f35"><div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;font:600 18px system-ui"><span>Salmón al horno con patatas y espárragos</span><button autofocus aria-label="Cerrar vídeo" style="border:0;border-radius:12px;padding:10px 14px;cursor:pointer" onclick="this.closest('dialog').close()">Cerrar</button></div><video controls playsinline preload="none" poster="recetas/salmon-horno.jpg" style="display:block;width:100%;max-height:75vh" src="recetas/salmon-horno.mp4"></video></dialog><script>window.sobremesaSalmonFilm=()=>{const d=document.getElementById('salmon-film'),v=d.querySelector('video');d.onclose=()=>v.pause();d.showModal();v.currentTime=0;v.play().catch(()=>{});};</script><dialog id="pasta-film" aria-label="Macarrones fit" style="padding:0;border:0;border-radius:18px;width:min(880px,94vw);background:#fcf4df;color:#203f35"><div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;font:600 18px system-ui"><span>Macarrones integrales con pavo</span><button autofocus aria-label="Cerrar vídeo" style="border:0;border-radius:12px;padding:10px 14px;cursor:pointer" onclick="this.closest('dialog').close()">Cerrar</button></div><video controls playsinline preload="none" poster="recetas/macarrones-fit.jpg" style="display:block;width:100%;max-height:75vh" src="recetas/macarrones-fit.mp4"></video></dialog><script>window.sobremesaPastaFilm=()=>{const d=document.getElementById('pasta-film'),v=d.querySelector('video');d.onclose=()=>v.pause();d.showModal();v.currentTime=0;v.play().catch(()=>{});};</script>
+<dialog id="toast-film" aria-label="Tostada mediterránea" style="padding:0;border:0;border-radius:18px;width:min(880px,94vw);background:#fcf4df;color:#203f35"><div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;font:600 18px system-ui"><span>Tostada mediterránea de jamón y tomate</span><button autofocus aria-label="Cerrar vídeo" style="border:0;border-radius:12px;padding:10px 14px;cursor:pointer" onclick="this.closest('dialog').close()">Cerrar</button></div><video controls playsinline preload="none" poster="recetas/tostada-mediterranea.jpg" style="display:block;width:100%;max-height:75vh" src="recetas/tostada-mediterranea.mp4"></video></dialog><script>window.sobremesaToastFilm=()=>{const d=document.getElementById('toast-film'),v=d.querySelector('video');d.onclose=()=>v.pause();d.showModal();v.currentTime=0;v.play().catch(()=>{});};</script>
+</body>
+</html>
+
