@@ -495,49 +495,80 @@ class HomePage extends StatelessWidget {
             ],
           ),
         ),
-      Container(
-        margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-        padding: EdgeInsets.all(
-          MediaQuery.sizeOf(context).width >= 900 ? 34 : 20,
-        ),
-        decoration: BoxDecoration(
-          color: const Color(0xFF204F43),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Hola, $displayName 👋\n${_openingQuestions[opening % _openingQuestions.length]}',
-              style: TextStyle(
-                fontSize: MediaQuery.sizeOf(context).width >= 900 ? 40 : 28,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
-                height: 1.12,
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final showPhoto = constraints.maxWidth >= 720;
+            return Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: const Color(0xFF204F43),
+                borderRadius: BorderRadius.circular(16),
               ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              target == null
-                  ? 'Cuéntanos qué te gustaría cambiar. Te ayudamos a elegir un plan paso a paso.'
-                  : 'Tu referencia diaria es de $target kcal. Puedes revisar tu plan cuando quieras.',
-              style: const TextStyle(color: Color(0xFFE1EFE1), fontSize: 16),
-            ),
-            const SizedBox(height: 14),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFF5D696),
-                foregroundColor: _ink,
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.all(showPhoto ? 36 : 24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Hola, $displayName 👋\n${_openingQuestions[opening % _openingQuestions.length]}',
+                              style: TextStyle(
+                                fontSize: showPhoto ? 38 : 28,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                                height: 1.12,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Text(
+                              target == null
+                                  ? 'Cuéntanos qué te gustaría cambiar. Te ayudamos a elegir un plan paso a paso.'
+                                  : 'Tu referencia diaria es de $target kcal. Puedes revisar tu plan cuando quieras.',
+                              style: const TextStyle(
+                                color: Color(0xFFE1EFE1),
+                                fontSize: 16,
+                                height: 1.45,
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: const Color(0xFFF5D696),
+                                foregroundColor: _ink,
+                              ),
+                              onPressed: onQuiz,
+                              icon: const Icon(Icons.explore_outlined),
+                              label: Text(
+                                target == null
+                                    ? 'Descubrir mi objetivo'
+                                    : 'Revisar mi objetivo',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (showPhoto)
+                      SizedBox(
+                        width: constraints.maxWidth * .34,
+                        child: Image.asset(
+                          'assets/recetas/tostada-mediterranea.jpg',
+                          fit: BoxFit.cover,
+                          semanticLabel: 'Tostada mediterránea',
+                        ),
+                      ),
+                  ],
+                ),
               ),
-              onPressed: onQuiz,
-              icon: const Icon(Icons.explore_outlined),
-              label: Text(
-                target == null
-                    ? 'Descubrir mi objetivo'
-                    : 'Revisar mi objetivo',
-              ),
-            ),
-          ],
+            );
+          },
         ),
       ),
       Padding(
