@@ -63,6 +63,15 @@ class SobremesaApp extends StatelessWidget {
           ),
         ),
       ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
       navigationRailTheme: const NavigationRailThemeData(
         backgroundColor: Color(0xFFE4EFE4),
         indicatorColor: Color(0xFFBBD9BD),
@@ -90,14 +99,21 @@ class SobremesaApp extends StatelessWidget {
         backgroundColor: _cream,
         foregroundColor: _ink,
       ),
-      textTheme: ThemeData.light().textTheme.apply(
-        bodyColor: _ink,
-        displayColor: _ink,
-      ).copyWith(
-        bodyMedium: const TextStyle(fontSize: 16, height: 1.45, color: _ink),
-        bodyLarge: const TextStyle(fontSize: 18, height: 1.45, color: _ink),
-        titleMedium: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _ink),
-      ),
+      textTheme: ThemeData.light().textTheme
+          .apply(bodyColor: _ink, displayColor: _ink)
+          .copyWith(
+            bodyMedium: const TextStyle(
+              fontSize: 16,
+              height: 1.45,
+              color: _ink,
+            ),
+            bodyLarge: const TextStyle(fontSize: 18, height: 1.45, color: _ink),
+            titleMedium: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: _ink,
+            ),
+          ),
     ),
     home: const SobremesaShell(),
   );
@@ -308,7 +324,7 @@ class _SobremesaShellState extends State<SobremesaShell> {
                       child: Container(
                         margin: wide
                             ? const EdgeInsets.symmetric(
-                            horizontal: 6,
+                                horizontal: 6,
                                 vertical: 8,
                               )
                             : EdgeInsets.zero,
@@ -526,10 +542,13 @@ class HomePage extends StatelessWidget {
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-        child: OutlinedButton.icon(
-          onPressed: onCompare,
-          icon: const Icon(Icons.shopping_cart_outlined),
-          label: const Text('Comparar supermercados'),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            onPressed: onCompare,
+            icon: const Icon(Icons.shopping_cart_outlined),
+            label: const Text('Comparar supermercados'),
+          ),
         ),
       ),
       if (target != null)
@@ -644,7 +663,13 @@ class HomePage extends StatelessWidget {
               style: Theme.of(context).textTheme.headlineSmall
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 6),
+            Text(
+              'Ideas para cocinar y compartir',
+              style: Theme.of(context).textTheme.bodyLarge
+                  ?.copyWith(color: const Color(0xFF52665B)),
+            ),
+            const SizedBox(height: 16),
             LayoutBuilder(
               builder: (context, box) {
                 // The compact rail leaves enough room for four useful, readable
@@ -702,6 +727,7 @@ class HomePage extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               InkWell(
+                                canRequestFocus: true,
                                 onTap: kIsWeb
                                     ? () => video.$4()
                                     : () => openBoardRecipe(
@@ -717,6 +743,7 @@ class HomePage extends StatelessWidget {
                                       child: Image.asset(
                                         video.$2,
                                         fit: BoxFit.cover,
+                                        semanticLabel: video.$1,
                                       ),
                                     ),
                                     if (kIsWeb)
@@ -1315,14 +1342,20 @@ class ProfilePage extends StatelessWidget {
                     Text(
                       journal.displayName,
                       style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                          ?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                          ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       journal.household.isEmpty
                           ? 'Personaliza tu espacio y tus objetivos.'
                           : '${journal.household} · ${journal.members.length + 1} personas',
-                      style: const TextStyle(color: Color(0xFFE1EFE1), fontSize: 16),
+                      style: const TextStyle(
+                        color: Color(0xFFE1EFE1),
+                        fontSize: 16,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Wrap(
@@ -1345,25 +1378,42 @@ class ProfilePage extends StatelessWidget {
                               validator: _requiredText,
                             );
                             if (name != null && context.mounted) {
-                              await _saveFoodData(context, () => journal.rename(name));
+                              await _saveFoodData(
+                                context,
+                                () => journal.rename(name),
+                              );
                             }
                           },
                         ),
                         if (kIsWeb)
                           TextButton.icon(
-                            style: TextButton.styleFrom(foregroundColor: const Color(0xFFF5D696)),
-                            icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-                            label: Text(journal.portrait.isEmpty ? 'Añadir foto' : 'Cambiar foto'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xFFF5D696),
+                            ),
+                            icon: const Icon(
+                              Icons.add_a_photo_outlined,
+                              size: 18,
+                            ),
+                            label: Text(
+                              journal.portrait.isEmpty
+                                  ? 'Añadir foto'
+                                  : 'Cambiar foto',
+                            ),
                             onPressed: () async {
                               try {
                                 final photo = await pickPurchasePhoto();
                                 if (photo != null && context.mounted) {
-                                  await _saveFoodData(context, () => journal.setPortrait(photo));
+                                  await _saveFoodData(
+                                    context,
+                                    () => journal.setPortrait(photo),
+                                  );
                                 }
                               } catch (_) {
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('No se pudo leer la foto.')),
+                                    const SnackBar(
+                                      content: Text('No se pudo leer la foto.'),
+                                    ),
                                   );
                                 }
                               }
