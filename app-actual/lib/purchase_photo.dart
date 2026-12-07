@@ -91,8 +91,8 @@ class _PurchasePhoto extends StatelessWidget {
                 ),
               )
             : ColoredBox(
-                color: _sageLight,
-                child: Icon(icon, color: _sage),
+                color: _colors(context).primaryContainer,
+                child: Icon(icon, color: _colors(context).primary),
               ),
       ),
     );

@@ -82,9 +82,9 @@ class _GoalQuizState extends State<_GoalQuiz> {
   Widget option(String label, bool selected, VoidCallback select) => Padding(
     padding: const EdgeInsets.only(bottom: 9),
     child: Material(
-      color: selected ? _sageLight : Colors.white,
+      color: selected ? _colors(context).primaryContainer : _colors(context).surfaceContainerLow,
       shape: RoundedRectangleBorder(
-        side: BorderSide(color: selected ? _sage : const Color(0xFFD5DDD5)),
+        side: BorderSide(color: selected ? _colors(context).primary : _colors(context).outlineVariant),
         borderRadius: BorderRadius.circular(14),
       ),
       child: ListTile(
@@ -92,7 +92,7 @@ class _GoalQuizState extends State<_GoalQuiz> {
         title: Text(label),
         trailing: Icon(
           selected ? Icons.check_circle : Icons.radio_button_unchecked,
-          color: _sage,
+          color: _colors(context).primary,
         ),
       ),
     ),
@@ -169,11 +169,13 @@ class _GoalQuizState extends State<_GoalQuiz> {
       appBar: AppBar(title: const Text('Mi objetivo')),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
+          constraints: const BoxConstraints(maxWidth: 1400),
           child: ListView(
             padding: const EdgeInsets.all(22),
             children: [
-              LinearProgressIndicator(value: (step + 1) / 4, color: _sage),
+              Text(step == 3 ? 'Tu resumen' : 'Paso ${step + 1} de 4', style: TextStyle(color: _colors(context).primary, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              ClipRRect(borderRadius: BorderRadius.circular(10), child: LinearProgressIndicator(value: (step + 1) / 4, minHeight: 7, color: _colors(context).primary, backgroundColor: _colors(context).primaryContainer)),
               const SizedBox(height: 24),
               Text(
                 titles[step],
@@ -182,22 +184,23 @@ class _GoalQuizState extends State<_GoalQuiz> {
               ),
               const SizedBox(height: 18),
               if (step == 0)
-                for (final goal in [
+                LayoutBuilder(builder: (context, constraints) => Wrap(spacing: 12, runSpacing: 4, children: [for (final goal in [
                   'Comer mejor y mantener mi peso',
                   'Ganar músculo',
                   'Reducir grasa corporal',
                   'Todavía no lo tengo claro',
                 ])
-                  option(
+                  SizedBox(width: constraints.maxWidth >= 760 ? (constraints.maxWidth - 12) / 2 : constraints.maxWidth, child: option(
                     goal,
                     wish == goal,
                     () => setState(() {
                       wish = goal;
                       plan = null;
                     }),
-                  ),
+                  )),
+                ])),
               if (step == 1)
-                for (final entry
+                LayoutBuilder(builder: (context, constraints) => Wrap(spacing: 12, children: [for (final entry
                     in (wish == 'Ganar músculo'
                             ? {
                                 EatingPlan.slowBulk: 'Ganar peso poco a poco',
@@ -210,16 +213,17 @@ class _GoalQuizState extends State<_GoalQuiz> {
                                 EatingPlan.fatLoss: 'Sentirme saciado y reducir grasa poco a poco',
                               })
                         .entries)
-                  option(
+                  SizedBox(width: constraints.maxWidth >= 760 ? (constraints.maxWidth - 12) / 2 : constraints.maxWidth, child: option(
                     entry.value,
                     plan == entry.key,
                     () => setState(() => plan = entry.key),
-                  ),
+                  )),
+                ])),
               if (step == 2) ...[
                 Card(
                   child: ExpansionTile(
-                    initiallyExpanded: true,
-                    title: const Text('Tu rutina en la cocina'),
+                    initiallyExpanded: false,
+                    title: const Text('Tu rutina en la cocina (opcional)'),
                     childrenPadding: const EdgeInsets.all(16),
                     children: [
                       for (final entry in questions.entries)
@@ -336,7 +340,7 @@ class _GoalQuizState extends State<_GoalQuiz> {
               ],
               if (step == 3) ...[
                 Card(
-                  color: _sageLight,
+                  color: _colors(context).primaryContainer,
                   child: Padding(
                     padding: const EdgeInsets.all(20),
                     child: Column(

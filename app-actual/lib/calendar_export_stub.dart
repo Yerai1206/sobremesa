@@ -13,3 +13,6 @@ void showSalmonFilm() {}
 void showPastaFilm() {}
 
 void showToastFilm() {}
+
+void refreshBrowserAppearance() {}
+String chefDevice(String action,[String value='']) => '';

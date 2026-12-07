@@ -96,6 +96,17 @@ Future<Map<String, dynamic>> _checkProduct(Map<String, dynamic> old) async {
   final day = _dayKey(DateTime.now());
   if (old['checked'] == day && old['values'] != null) return old;
   final result = <String, dynamic>{
+    for (final k in [
+      'category',
+      'description',
+      'format',
+      'price',
+      'basisLabel',
+      'priceDate',
+      'store',
+      'brand',
+    ])
+      if (old.containsKey(k)) k: old[k],
     if (id != null) 'id': id,
     if (old.containsKey('barcode')) 'barcode': old['barcode'],
     'name': old['name'],
@@ -166,11 +177,13 @@ Future<Map<String, dynamic>> _checkProduct(Map<String, dynamic> old) async {
 
 Widget _marketImage(Map p) => SizedBox.square(
   dimension: 48,
-  child: Image.network(
-    p['image'],
-    fit: BoxFit.contain,
-    errorBuilder: (_, _, _) => const Icon(Icons.shopping_bag_outlined),
-  ),
+  child: p['image'] is! String || p['image'].isEmpty
+      ? const Icon(Icons.shopping_bag_outlined)
+      : Image.network(
+          p['image'],
+          fit: BoxFit.contain,
+          errorBuilder: (_, _, _) => const Icon(Icons.shopping_bag_outlined),
+        ),
 );
 
 class _MarketLabel extends StatelessWidget {
@@ -267,20 +280,33 @@ Future<List<Map<String, dynamic>>> _refreshAssortment() async {
     ..sort((a, b) => (a['name'] as String).compareTo(b['name']));
 }
 
-class _MercadonaSearch extends StatefulWidget {
-  const _MercadonaSearch();
+class _StoreCatalogSearch extends StatefulWidget {
+  const _StoreCatalogSearch();
   @override
-  State<_MercadonaSearch> createState() => _MercadonaSearchState();
+  State<_StoreCatalogSearch> createState() => _StoreCatalogSearchState();
 }
 
-class _MercadonaSearchState extends State<_MercadonaSearch> {
-  late final products = rootBundle
-      .loadString('assets/mercadona-products.json')
-      .then(
-        (s) =>
-            (jsonDecode(s) as List).cast<Map<String, dynamic>>()
-              ..sort((a, b) => a['name'].compareTo(b['name']) as int),
+  Future<Map<String, List<Map<String, dynamic>>>> _loadStoreProducts() async {
+    final catalog = <String, List<Map<String, dynamic>>>{};
+    for (final asset in ['mercadona-products', 'openfoodfacts-spain']) {
+      final bytes = await rootBundle.load('assets/$asset.json');
+      final raw = utf8.decode(
+        bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
       );
+      final rows = (jsonDecode(raw) as List).cast<Map<String, dynamic>>();
+      for (final p in rows) {
+        final storeId = asset == 'mercadona-products'
+            ? 'mercadona'
+            : p['store'] as String;
+        (catalog[storeId] ??= []).add(p);
+      }
+    }
+    return catalog;
+  }
+
+class _StoreCatalogSearchState extends State<_StoreCatalogSearch> {
+  String store = 'mercadona';
+  late final products = _loadStoreProducts();
   List<Map<String, dynamic>>? live = _currentAssortment;
   @override
   void initState() {
@@ -302,12 +328,37 @@ class _MercadonaSearchState extends State<_MercadonaSearch> {
   String query = '';
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Añadir de Mercadona'),
+    title: const Text('Catálogo de supermercados'),
     content: SizedBox(
       width: 460,
       height: 390,
       child: Column(
         children: [
+          DropdownButton<String>(
+            value: store,
+            isExpanded: true,
+            items: [
+              for (final id in [
+                'mercadona',
+                'consum',
+                'masymas',
+                'family-cash',
+                'carrefour',
+              ])
+                DropdownMenuItem(value: id, child: Text(_retailStores[id]!)),
+            ],
+            onChanged: (id) {
+              if (id != null) setState(() => store = id);
+            },
+          ),
+          if (store != 'mercadona')
+            TextButton(
+              onPressed: () => launchUrl(
+                Uri.https('world.openfoodfacts.org', '/terms-of-use'),
+                mode: LaunchMode.externalApplication,
+              ),
+              child: const Text('Open Food Facts · ODbL'),
+            ),
           TextField(
             autofocus: true,
             decoration: const InputDecoration(
@@ -328,9 +379,35 @@ class _MercadonaSearchState extends State<_MercadonaSearch> {
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                final hits = (live ?? snapshot.data!)
-                    .where((p) => _normalize(p['name']).contains(query))
-                    .toList();
+                final catalog = <String, Map<String, dynamic>>{
+                  for (final p
+                      in snapshot.data![store] ??
+                          const <Map<String, dynamic>>[])
+                    (p['id'] ?? p['barcode']) as String: p,
+                };
+                if (store == 'mercadona' && live != null) {
+                  for (final p in live!) {
+                    final id = p['id'] as String;
+                    catalog[id] = {...?catalog[id], ...p};
+                  }
+                }
+                final hits =
+                    catalog.values
+                        .where(
+                          (p) => _normalize(
+                            [
+                              p['name'],
+                              p['brand'],
+                              p['category'],
+                            ].whereType<String>().join(' '),
+                          ).contains(query),
+                        )
+                        .toList()
+                      ..sort(
+                        (a, b) => (a['name'] as String).compareTo(
+                          b['name'] as String,
+                        ),
+                      );
                 if (hits.isEmpty) {
                   return const Center(
                     child: Text('Sin coincidencias. Puedes añadirlo a mano.'),
@@ -341,6 +418,15 @@ class _MercadonaSearchState extends State<_MercadonaSearch> {
                   itemBuilder: (_, i) => ListTile(
                     leading: _marketImage(hits[i]),
                     title: Text(hits[i]['name']),
+                    subtitle: Text(
+                      [
+                        hits[i]['brand'],
+                        hits[i]['category'],
+                        if (hits[i]['priceDate'] != null &&
+                            hits[i]['price'] != '')
+                          '${hits[i]['price']} € ${hits[i]['basisLabel']} · ${hits[i]['priceDate']}',
+                      ].whereType<String>().join(' · '),
+                    ),
                     trailing: const Icon(Icons.add),
                     onTap: () => Navigator.pop(context, hits[i]),
                   ),

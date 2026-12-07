@@ -325,14 +325,14 @@ class _WeighProductDialogState extends State<_WeighProductDialog> {
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: _sageLight,
+                    color: _colors(context).primaryContainer,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Text(
                     'Cantidad neta · ${_productAmount(widget.product, _net)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: _ink,
+                      color: _colors(context).onSurface,
                     ),
                   ),
                 ),
@@ -537,7 +537,7 @@ class _RetailOfferPageState extends State<_RetailOfferPage> {
                   if (_offer case final offer?) ...[
                     const SizedBox(height: 14),
                     Card(
-                      color: _sageLight,
+                      color: _colors(context).primaryContainer,
                       child: Padding(
                         padding: const EdgeInsets.all(14),
                         child: Text(

@@ -31,7 +31,7 @@ List<_Suggestion> _suggestions(
   final remaining = target == null ? null : target - journal.consumedOn(now);
   final results = [
     for (final recipe in journal.recipes)
-      if (!recipe.ingredients.any(
+      if (_kitchenAllows(journal.kitchenProfile,recipe) && !recipe.ingredients.any(
         (item) => journal.excluded.any((term) => _matchesName(item.name, term)),
       ))
         _Suggestion(recipe, pantry),
@@ -78,13 +78,23 @@ class EatNowPage extends StatefulWidget {
   State<EatNowPage> createState() => _EatNowState();
 }
 
+enum _RecipeShelf { today, all, personal, favorites }
+
 class _EatNowState extends State<EatNowPage> {
   String query = "";
+  final _search = TextEditingController();
+  _RecipeShelf shelf = _RecipeShelf.today;
   bool readyOnly = false;
   String goal = 'Para mí';
   FoodJournal get journal => widget.journal;
   List<String> get pantry => widget.pantry;
   ValueChanged<Recipe> get openRecipe => widget.openRecipe;
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
@@ -107,12 +117,23 @@ class _EatNowState extends State<EatNowPage> {
     final target = journal.target;
     final remaining = target == null ? null : target - journal.consumedOn(now);
     final kind = MealKind.forHour(now.hour);
+    final catalogIds = Recipe.examples.map((recipe) => recipe.id).toSet();
+    final recipes = journal.recipes.where((recipe) {
+      final inShelf = switch (shelf) {
+        _RecipeShelf.personal => !catalogIds.contains(recipe.id),
+        _RecipeShelf.favorites => journal.favorites.contains(recipe.id),
+        _ => true,
+      };
+      return inShelf && (_normalize(recipe.name).contains(query) ||
+          recipe.ingredients.any((i) => _normalize(i.name).contains(query)));
+    }).toList()
+      ..sort((a, b) => _normalize(a.name).compareTo(_normalize(b.name)));
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         const PageHeader(
-          title: '¡Comer ahora!',
-          subtitle: 'Ideas basadas en tu despensa',
+          title: 'Recetario',
+          subtitle: 'Encuentra qué cocinar o guarda tus propias recetas.',
         ),
         Center(
           child: ConstrainedBox(
@@ -123,7 +144,42 @@ class _EatNowState extends State<EatNowPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (option, label) in const [
+                        (_RecipeShelf.today, 'Para hoy'),
+                        (_RecipeShelf.all, 'Todas'),
+                        (_RecipeShelf.personal, 'Mis recetas'),
+                        (_RecipeShelf.favorites, 'Favoritos'),
+                      ])
+                        ChoiceChip(
+                          label: Text(label),
+                          selected: shelf == option,
+                          onSelected: (_) => setState(() => shelf = option),
+                        ),
+                      FilledButton.icon(
+                        onPressed: () async {
+                          await Navigator.of(context).push(MaterialPageRoute<void>(
+                            builder: (_) => RecipeEditor(journal: journal),
+                          ));
+                          if (mounted) {
+                            _search.clear();
+                            setState(() {
+                              query = '';
+                              shelf = _RecipeShelf.personal;
+                            });
+                          }
+                        },
+                        icon: const Icon(Icons.add),
+                        label: const Text('Nueva receta'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
                   TextField(
+                    controller: _search,
                     decoration: const InputDecoration(
                       prefixIcon: Icon(Icons.search),
                       labelText: 'Buscar receta o ingrediente',
@@ -133,7 +189,7 @@ class _EatNowState extends State<EatNowPage> {
                     onChanged: (v) => setState(() => query = _normalize(v)),
                   ),
                   const SizedBox(height: 24),
-                  if (query.isEmpty) ...[
+                  if (query.isEmpty && shelf == _RecipeShelf.today) ...[
                   Text(
                     'SmartBalance te recomienda',
                     style: Theme.of(context).textTheme.titleLarge,
@@ -142,13 +198,11 @@ class _EatNowState extends State<EatNowPage> {
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE2EDDD),
+                      color: _colors(context).primaryContainer,
                       borderRadius: BorderRadius.circular(24),
                     ),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('HOY ME APETECE', style: TextStyle(color: _sage, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.6)),
-                      const SizedBox(height: 6),
-                      const Text('Una receta a mi medida', style: TextStyle(color: _ink, fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -.5)),
+                      Text('Orden de las recetas', style: TextStyle(color: _colors(context).onSurface, fontSize: 18, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 16),
                       LayoutBuilder(builder: (context, constraints) {
                         final columns = constraints.maxWidth >= 760 ? 4 : constraints.maxWidth >= 340 ? 2 : 1;
@@ -164,25 +218,18 @@ class _EatNowState extends State<EatNowPage> {
                                     'Aprovechar despensa' => Icons.kitchen_outlined,
                                     'Más ligero' => Icons.eco_outlined,
                                     _ => Icons.schedule_outlined,
-                                  }, color: goal == option ? const Color(0xFFF5D696) : _sage, size: 22),
+                                  }, color: goal == option ? const Color(0xFFF5D696) : _colors(context).primary, size: 22),
                                   const SizedBox(height: 8),
-                                  Text(option, style: TextStyle(color: goal == option ? Colors.white : _ink, fontWeight: FontWeight.w700, fontSize: 14)),
-                                  const SizedBox(height: 3),
-                                  Text(switch (option) {
-                                    'Para mí' => 'Tu ritmo, tus preferencias',
-                                    'Aprovechar despensa' => 'Dale vida a lo que tienes',
-                                    'Más ligero' => 'Menos kcal por ración',
-                                    _ => 'Más tiempo para disfrutar',
-                                  }, softWrap: true, style: TextStyle(fontSize: 12, color: goal == option ? const Color(0xFFE1EFE1) : const Color(0xFF68736D))),
+                                  Text(option, style: TextStyle(color: goal == option ? Colors.white : _colors(context).onSurface, fontWeight: FontWeight.w700, fontSize: 14)),
                                 ]),
                               )),
                               selected: goal == option,
                               showCheckmark: false,
-                              selectedColor: const Color(0xFF204F43),
-                              backgroundColor: _cream,
+                              selectedColor: _forest,
+                              backgroundColor: _colors(context).surface,
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                              side: BorderSide(color: goal == option ? const Color(0xFF204F43) : const Color(0xFFD6DFD5)),
+                              side: BorderSide(color: goal == option ? _forest : _colors(context).outlineVariant),
                               onSelected: (_) => setState(() => goal = option),
                             )),
                         ]);
@@ -193,7 +240,7 @@ class _EatNowState extends State<EatNowPage> {
                         'Cocinar rápido' => 'Las recetas más rápidas aparecen primero.',
                         'Aprovechar despensa' => 'Priorizamos los ingredientes que ya tienes en casa.',
                         _ => 'Combinamos tu objetivo diario, la hora y tu despensa.',
-                      }, style: const TextStyle(color: _sage, fontSize: 13, height: 1.4)),
+                      }, style: TextStyle(color: _colors(context).primary, fontSize: 13, height: 1.4)),
                     ]),
                   ),
                   const SizedBox(height: 12),
@@ -245,9 +292,9 @@ class _EatNowState extends State<EatNowPage> {
                         if (remaining != null && !suggestion.fits(remaining))
                           'Supera las calorías que te quedan',
                         if (suggestion.missing.isEmpty)
-                          'Todos los ingredientes aparecen en tu almacén'
+                          'Tienes los ingredientes en el almacén'
                         else
-                          'No aparecen en tu almacén: ${suggestion.missing.join(', ')}',
+                          '${suggestion.missing.length} sin registrar: ${suggestion.missing.join(', ')}',
                       ].join('\n'),
                     ),]),
                   const SizedBox(height: 16),
@@ -279,37 +326,25 @@ class _EatNowState extends State<EatNowPage> {
                     'Las coincidencias se buscan por nombre. Si tienes alergias, revisa los ingredientes y las etiquetas.',
                   ),
                   ],
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          query.isEmpty ? 'Recetario' : 'Resultados de búsqueda',
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                      ),
-                      FilledButton.icon(
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => RecipeEditor(journal: journal),
-                          ),
-                        ),
-                        icon: const Icon(Icons.add),
-                        label: const Text('Nueva receta'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  if (!journal.recipes.any((r) => _normalize(r.name).contains(query) || r.ingredients.any((i) => _normalize(i.name).contains(query))))
-                    const Padding(padding: EdgeInsets.all(24), child: Text('No encontramos esa receta. Prueba otro nombre o ingrediente.')),
-                  _RecipeGrid(children: [for (final recipe in journal.recipes.where(
-                    (r) =>
-                        _normalize(r.name).contains(query) ||
-                        r.ingredients.any(
-                          (i) => _normalize(i.name).contains(query),
-                        ),
-                  ))
-                    _RecipeOption(recipe, onTap: () => openRecipe(recipe)),]),
+                  if (query.isNotEmpty && recipes.isNotEmpty)
+                    Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('Resultados de búsqueda', style: Theme.of(context).textTheme.titleLarge)),
+                  if (shelf != _RecipeShelf.today || query.isNotEmpty)
+                    if (recipes.isEmpty)
+                      Padding(padding: const EdgeInsets.symmetric(vertical: 20), child: Column(children: [
+                        Image.asset('assets/branding/puchero.png', height: 100, excludeFromSemantics: true),
+                        const SizedBox(height: 12),
+                        Text(query.isNotEmpty
+                          ? 'No encontramos recetas con esa búsqueda.'
+                          : shelf == _RecipeShelf.personal
+                              ? 'Añade tu primera receta con el botón Nueva receta.'
+                              : 'Abre una receta y márcala como favorita para verla aquí.', textAlign: TextAlign.center),
+                        if (query.isNotEmpty) TextButton(onPressed: () { _search.clear(); setState(() => query = ''); }, child: const Text('Borrar búsqueda')),
+                      ]))
+                    else
+                      _RecipeGrid(children: [
+                        for (final recipe in recipes)
+                          _RecipeOption(recipe, onTap: () => openRecipe(recipe)),
+                      ]),
                 ],
               ),
             ),
@@ -341,30 +376,56 @@ class _RecipeOption extends StatelessWidget {
   Widget build(BuildContext context) => Card(
     elevation: 0,
     margin: EdgeInsets.zero,
-    child: ListTile(
-      contentPadding: const EdgeInsets.all(14),
-      leading: const CircleAvatar(
-        backgroundColor: _sageLight,
-        child: Icon(Icons.restaurant_menu, color: _sage),
-      ),
-      title: Text(
-        recipe.name,
-        style: const TextStyle(fontWeight: FontWeight.w800),
-      ),
-      subtitle: Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: Text(
-          [
-            detail ?? '${recipe.kcalPerServing.round()} kcal por ración',
-            if (recipe.minutes != null) '${recipe.minutes} min',
-            if (recipe.difficulty != null) recipe.difficulty!,
-            if (recipe.tags.isNotEmpty) recipe.tags.join(' · '),
-            'Ingredientes: ${recipe.ingredients.map((i) => i.name).join(', ')}',
-          ].join('\n'),
-        ),
-      ),
-      trailing: const Icon(Icons.chevron_right),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
       onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            contentPadding: const EdgeInsets.all(14),
+            leading: CircleAvatar(
+              backgroundColor: _colors(context).primaryContainer,
+              child: Icon(Icons.restaurant_menu, color: _colors(context).primary),
+            ),
+            title: Text(
+              recipe.name,
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                [
+                  detail ?? '${recipe.kcalPerServing.round()} kcal por ración',
+                  if (recipe.minutes != null) '${recipe.minutes} min',
+                  if (recipe.difficulty != null) recipe.difficulty!,
+                  if (recipe.tags.isNotEmpty) recipe.tags.join(' · '),
+                  'Ingredientes: ${recipe.ingredients.map((i) => i.name).join(', ')}',
+                ].join('\n'),
+              ),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _RecipeCover extends StatelessWidget {
+  const _RecipeCover({required this.photo, this.aspectRatio = 2});
+
+  final String photo;
+  final double aspectRatio;
+
+  @override
+  Widget build(BuildContext context) => AspectRatio(
+    aspectRatio: aspectRatio,
+    child: Ink(
+      decoration: BoxDecoration(
+        color: _colors(context).primaryContainer,
+        image: DecorationImage(image: AssetImage(photo), fit: BoxFit.cover),
+      ),
     ),
   );
 }

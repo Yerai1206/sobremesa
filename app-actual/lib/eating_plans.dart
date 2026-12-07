@@ -175,7 +175,7 @@ class _PlanPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    color: _sageLight,
+    color: _colors(context).primaryContainer,
     child: Padding(
       padding: const EdgeInsets.all(15),
       child: Column(

@@ -31,8 +31,40 @@
 
   <title>Sobremesa</title>
   <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#FAF6ED">
+  <style>
+    @font-face { font-family: YoungSerif; src: url("assets/assets/fonts/YoungSerif-Regular.ttf"); font-display: swap; }
+    :root { color-scheme: light; --paper: #faf6ed; --ink: #282c25; --action: #294538; --on-action: white; }
+    :root[data-theme="dark"] { color-scheme: dark; --paper: #211f1b; --ink: #faf6ed; --action: #b8d5b7; --on-action: #294538; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    #opening { position: fixed; inset: 0; display: grid; align-content: center; justify-items: center; background: var(--paper); font: 16px system-ui; z-index: 1; pointer-events: none; }
+    #opening img { width: 64px; height: 64px; border-radius: 50%; }
+    #opening strong { font: 40px YoungSerif, Georgia, serif; letter-spacing: -.05em; margin: 10px 0 4px; }
+    #opening p { margin: 0; }
+    @media (prefers-reduced-motion: no-preference) { #opening img { animation: arrive .25s ease-out; } @keyframes arrive { from { opacity: .7; transform: translateY(3px); } } }
+    dialog[id$="-film"] { width: min(560px, 90vw); padding: 0; border: 0; border-radius: 16px; background: var(--paper); color: var(--ink); }
+    dialog::backdrop { background: rgb(25 22 17 / .65); }
+    dialog > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px; font: 20px YoungSerif, Georgia, serif; }
+    dialog button { border: 0; border-radius: 50px; min-height: 44px; padding: 8px 18px; cursor: pointer; font: 500 14px system-ui; background: var(--action); color: var(--on-action); }
+    dialog button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+    dialog video { display: block; width: 100%; max-height: min(315px, 52vh); background: #211f1b; }
+  </style>
+  <script>
+    function refreshAppearance() {
+      let mode;
+      try { mode = JSON.parse(localStorage.getItem('flutter.sobremesa.appearance.v1')); } catch {}
+      const dark = mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      document.querySelector('meta[name="theme-color"]').content = dark ? '#211F1B' : '#FAF6ED';
+    }
+    refreshAppearance();
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refreshAppearance);
+    document.addEventListener('beforetoggle', refreshAppearance, true);
+    window.addEventListener('flutter-first-frame', () => document.getElementById('opening')?.remove(), {once: true});
+  </script>
 </head>
 <body>
+  <div id="opening" role="status"><img src="icons/Icon-192.png" alt=""><strong>sobremesa</strong><p>La mesa está puesta.</p></div>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
@@ -72,9 +104,9 @@
       input.click();
     });
   </script>
-<dialog id="mash-film" aria-label="Puré cremoso con mantequilla" style="padding:0;border:0;border-radius:18px;width:min(880px,94vw);background:#fcf4df;color:#203f35">
-  <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;font:600 18px system-ui"><span>Puré cremoso con mantequilla</span><button autofocus aria-label="Cerrar vídeo" style="border:0;border-radius:12px;padding:10px 14px;cursor:pointer" onclick="this.closest('dialog').close()">Cerrar</button></div>
-  <video controls playsinline preload="none" poster="recetas/pure-portada.jpg" style="display:block;width:100%;max-height:75vh" src="recetas/pure-cremoso.mp4"></video>
+<dialog id="mash-film" aria-label="Puré cremoso con mantequilla">
+  <div><span>Puré cremoso con mantequilla</span><button autofocus aria-label="Cerrar vídeo" onclick="this.closest('dialog').close()">Cerrar</button></div>
+  <video controls playsinline preload="none" poster="recetas/pure-portada.jpg" src="recetas/pure-cremoso.mp4"></video>
 </dialog>
 <script>
 window.sobremesaMashFilm = () => {
@@ -85,12 +117,13 @@ window.sobremesaMashFilm = () => {
   video.play().catch(()=>{});
 };
 </script>
-<dialog id="curry-film" aria-label="Arroz al curry" style="padding:0;border:0;border-radius:18px;width:min(880px,94vw);background:#fcf4df;color:#203f35">
-<div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;font:600 18px system-ui"><span>Arroz al curry con pollo y verduras</span><button autofocus aria-label="Cerrar vídeo" style="border:0;border-radius:12px;padding:10px 14px;cursor:pointer" onclick="this.closest('dialog').close()">Cerrar</button></div>
-<video controls playsinline preload="none" poster="recetas/arroz-curry.jpg" style="display:block;width:100%;max-height:75vh" src="recetas/arroz-curry.mp4"></video></dialog>
+<dialog id="curry-film" aria-label="Arroz al curry">
+<div><span>Arroz al curry con pollo y verduras</span><button autofocus aria-label="Cerrar vídeo" onclick="this.closest('dialog').close()">Cerrar</button></div>
+<video controls playsinline preload="none" poster="recetas/arroz-curry.jpg" src="recetas/arroz-curry.mp4"></video></dialog>
 <script>window.sobremesaCurryFilm=()=>{const d=document.getElementById('curry-film'),v=d.querySelector('video');d.onclose=()=>v.pause();d.showModal();v.currentTime=0;v.play().catch(()=>{});};</script>
-<dialog id="salmon-film" aria-label="Salmón al horno" style="padding:0;border:0;border-radius:18px;width:min(880px,94vw);background:#fcf4df;color:#203f35"><div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;font:600 18px system-ui"><span>Salmón al horno con patatas y espárragos</span><button autofocus aria-label="Cerrar vídeo" style="border:0;border-radius:12px;padding:10px 14px;cursor:pointer" onclick="this.closest('dialog').close()">Cerrar</button></div><video controls playsinline preload="none" poster="recetas/salmon-horno.jpg" style="display:block;width:100%;max-height:75vh" src="recetas/salmon-horno.mp4"></video></dialog><script>window.sobremesaSalmonFilm=()=>{const d=document.getElementById('salmon-film'),v=d.querySelector('video');d.onclose=()=>v.pause();d.showModal();v.currentTime=0;v.play().catch(()=>{});};</script><dialog id="pasta-film" aria-label="Macarrones fit" style="padding:0;border:0;border-radius:18px;width:min(880px,94vw);background:#fcf4df;color:#203f35"><div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;font:600 18px system-ui"><span>Macarrones integrales con pavo</span><button autofocus aria-label="Cerrar vídeo" style="border:0;border-radius:12px;padding:10px 14px;cursor:pointer" onclick="this.closest('dialog').close()">Cerrar</button></div><video controls playsinline preload="none" poster="recetas/macarrones-fit.jpg" style="display:block;width:100%;max-height:75vh" src="recetas/macarrones-fit.mp4"></video></dialog><script>window.sobremesaPastaFilm=()=>{const d=document.getElementById('pasta-film'),v=d.querySelector('video');d.onclose=()=>v.pause();d.showModal();v.currentTime=0;v.play().catch(()=>{});};</script>
-<dialog id="toast-film" aria-label="Tostada mediterránea" style="padding:0;border:0;border-radius:18px;width:min(880px,94vw);background:#fcf4df;color:#203f35"><div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;font:600 18px system-ui"><span>Tostada mediterránea de jamón y tomate</span><button autofocus aria-label="Cerrar vídeo" style="border:0;border-radius:12px;padding:10px 14px;cursor:pointer" onclick="this.closest('dialog').close()">Cerrar</button></div><video controls playsinline preload="none" poster="recetas/tostada-mediterranea.jpg" style="display:block;width:100%;max-height:75vh" src="recetas/tostada-mediterranea.mp4"></video></dialog><script>window.sobremesaToastFilm=()=>{const d=document.getElementById('toast-film'),v=d.querySelector('video');d.onclose=()=>v.pause();d.showModal();v.currentTime=0;v.play().catch(()=>{});};</script>
+<dialog id="salmon-film" aria-label="Salmón al horno"><div><span>Salmón al horno con patatas y espárragos</span><button autofocus aria-label="Cerrar vídeo" onclick="this.closest('dialog').close()">Cerrar</button></div><video controls playsinline preload="none" poster="recetas/salmon-horno.jpg" src="recetas/salmon-horno.mp4"></video></dialog><script>window.sobremesaSalmonFilm=()=>{const d=document.getElementById('salmon-film'),v=d.querySelector('video');d.onclose=()=>v.pause();d.showModal();v.currentTime=0;v.play().catch(()=>{});};</script><dialog id="pasta-film" aria-label="Macarrones con pavo"><div><span>Macarrones integrales con pavo</span><button autofocus aria-label="Cerrar vídeo" onclick="this.closest('dialog').close()">Cerrar</button></div><video controls playsinline preload="none" poster="recetas/macarrones-fit.jpg" src="recetas/macarrones-fit.mp4"></video></dialog><script>window.sobremesaPastaFilm=()=>{const d=document.getElementById('pasta-film'),v=d.querySelector('video');d.onclose=()=>v.pause();d.showModal();v.currentTime=0;v.play().catch(()=>{});};</script>
+<dialog id="toast-film" aria-label="Tostada mediterránea"><div><span>Tostada mediterránea de jamón y tomate</span><button autofocus aria-label="Cerrar vídeo" onclick="this.closest('dialog').close()">Cerrar</button></div><video controls playsinline preload="none" poster="recetas/tostada-mediterranea.jpg" src="recetas/tostada-mediterranea.mp4"></video></dialog><script>window.sobremesaToastFilm=()=>{const d=document.getElementById('toast-film'),v=d.querySelector('video');d.onclose=()=>v.pause();d.showModal();v.currentTime=0;v.play().catch(()=>{});};</script>
+<script src="chef.js"></script>
 </body>
 </html>
 

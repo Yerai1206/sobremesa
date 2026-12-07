@@ -25,7 +25,7 @@ void main() {
     });
     await tester.pumpWidget(const SobremesaApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Almacén'));
+    await tester.tap(find.text('Nevera'));
     await tester.pumpAndSettle();
     await tester.tap(
       find.widgetWithText(ActionChip, 'Limones · Consum · 4 ud'),

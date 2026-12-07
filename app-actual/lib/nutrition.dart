@@ -197,6 +197,13 @@ class FoodJournal extends ChangeNotifier {
   Map<String, RetailOffer> retailOffers = const {};
   Map<String, _RetailProduct> _customRetailProducts = const {};
   List<String> excluded = const [];
+  List<String> favorites = const [];
+  Map<String, String> kitchenProfile = const {};
+  Future<void> finishKitchenProfile(Map<String, String> answers) => _save((data) {
+    data['kitchenProfile'] = answers;
+    if ((answers['name'] ?? '').isNotEmpty) data['displayName'] = answers['name'];
+    if (answers.containsKey('shops')) data['stores'] = _retailStores.keys.where((id) => _picks(answers, 'shops').contains(_retailStores[id])).toList();
+  });
   int? target;
   bool ready = false;
   bool readFailed = false;
@@ -280,6 +287,8 @@ class FoodJournal extends ChangeNotifier {
             .map(Intake.fromJson)
             .toList();
         final savedExcluded = (json['excluded'] as List).cast<String>();
+        kitchenProfile = (json['kitchenProfile'] as Map? ?? {}).cast<String, String>();
+        favorites = (json['favorites'] as List? ?? const []).cast<String>();
         final savedPrices = (json['prices'] as List? ?? const [])
             .cast<Map<String, dynamic>>()
             .map(StorePrice.fromJson)
@@ -373,6 +382,8 @@ class FoodJournal extends ChangeNotifier {
         'retailOffers': retailOffers,
         'customRetailProducts': _customRetailProducts,
         'excluded': excluded,
+        'favorites': favorites,
+        'kitchenProfile': kitchenProfile,
         'target': target,
         'eatingPlan': eatingPlan.name,
         'habit': habit,
@@ -397,6 +408,8 @@ class FoodJournal extends ChangeNotifier {
       _customRetailProducts =
           data['customRetailProducts'] as Map<String, _RetailProduct>;
       excluded = data['excluded'] as List<String>;
+      kitchenProfile = data['kitchenProfile'] as Map<String, String>;
+      favorites = data['favorites'] as List<String>;
       target = data['target'] as int?;
       portrait = data['portrait'] as String;
       household = data['household'] as String;
@@ -423,12 +436,25 @@ class FoodJournal extends ChangeNotifier {
     ];
   });
 
-  Future<void> _addRetailProduct(_RetailProduct product) => _save((data) {
+  Future<void> toggleFavorite(String id) => _save((data) {
+    data['favorites'] = favorites.contains(id)
+        ? favorites.where((item) => item != id).toList()
+        : [...favorites, id];
+  });
+
+  Future<void> _addRetailProduct(_RetailProduct product, {RetailOffer? offer, String? store, double? quantity}) => _save((data) {
+    if (offer != null && store != null) {
+      final key = '$store/${product.id}';
+      final saved = retailOffers[key];
+      if (saved == null || saved.date.compareTo(offer.date) < 0) {
+        data['retailOffers'] = {...retailOffers, key: offer};
+      }
+    }
     data['customRetailProducts'] = {
       ..._customRetailProducts,
       product.id: product,
     };
-    data['retailBasket'] = {...retailBasket, product.id: 1.0};
+    data['retailBasket'] = {...retailBasket, product.id: quantity ?? (retailBasket[product.id] ?? 0) + 1.0};
   });
 
   Future<void> setRetailOffer(String key, RetailOffer? offer) => _save((data) {

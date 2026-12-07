@@ -209,6 +209,7 @@ class _PantryPageState extends State<PantryPage> {
     const PantryItem('Yogur natural', amount: 6, group: PantryGroup.dairy),
   ];
   List<PantryItem> _history = [];
+  Set<String> _chefReceipts = {};
   bool _adding = false;
   SharedPreferences? _preferences;
   bool _loading = true, _saving = false, _expiring = false;
@@ -222,6 +223,7 @@ class _PantryPageState extends State<PantryPage> {
   }
 
   Future<void> _load() async {
+    setState(() => _loading = true);
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_storageKey);
@@ -236,6 +238,7 @@ class _PantryPageState extends State<PantryPage> {
       setState(() {
         _preferences = prefs;
         _items = items;
+        _chefReceipts = decoded is Map ? Set<String>.from(decoded['chefReceipts'] ?? []) : {};
         _history = decoded is Map
             ? (decoded['history'] as List)
                   .cast<Map<String, dynamic>>()
@@ -246,7 +249,10 @@ class _PantryPageState extends State<PantryPage> {
       });
       _notifyPantry();
     } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) setState(() {
+        _loading = false;
+        _preferences = null;
+      });
     }
   }
 
@@ -255,9 +261,10 @@ class _PantryPageState extends State<PantryPage> {
       if ((item.daysLeft ?? 0) >= 0) item,
   ]);
 
-  Future<bool> _write(List<PantryItem> next, {PantryItem? remember}) async {
+  Future<bool> _write(List<PantryItem> next, {PantryItem? remember, String? chefReceipt}) async {
     if (_saving || _preferences == null) return false;
     setState(() => _saving = true);
+    final receipts = {..._chefReceipts, ?chefReceipt};
     final history = remember == null
         ? _history
         : [
@@ -267,7 +274,7 @@ class _PantryPageState extends State<PantryPage> {
     final saved = await _saveFoodData(context, () async {
       if (!await _preferences!.setString(
         _storageKey,
-        jsonEncode({'items': next, 'history': history}),
+        jsonEncode({'items': next, 'history': history, 'chefReceipts':receipts.toList()}),
       )) {
         throw StateError('No se pudo guardar el almacén');
       }
@@ -277,6 +284,7 @@ class _PantryPageState extends State<PantryPage> {
       _saving = false;
       if (saved) {
         _items = next;
+        _chefReceipts = receipts;
         _history = history;
       }
     });
@@ -287,13 +295,13 @@ class _PantryPageState extends State<PantryPage> {
   Future<void> _fromStore() async {
     final hit = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (_) => const _MercadonaSearch(),
+      builder: (_) => const _StoreCatalogSearch(),
     );
     if (hit == null || !mounted) return;
     await _repeat(
       PantryItem(
         hit['name'] as String,
-        store: 'mercadona',
+        store: hit['store'] as String? ?? 'mercadona',
         product: hit,
         group: _suggestPantryGroup(hit['name']),
         amount: 1,
@@ -319,7 +327,7 @@ class _PantryPageState extends State<PantryPage> {
       if (await _write([..._items, item], remember: item) && mounted) {
         ScaffoldMessenger.of(context)
           ..clearSnackBars()
-          ..showSnackBar(SnackBar(content: Text('Añadido · ${item.name}')));
+          ..showSnackBar(SnackBar(content: Text('${item.name} ya está en tu despensa.')));
       }
     } finally {
       if (mounted) setState(() => _adding = false);
@@ -355,11 +363,18 @@ class _PantryPageState extends State<PantryPage> {
       item = PantryItem.fromJson({...item.toJson(), 'product': product});
     }
     final savedItem = item;
-    await _write([
+    final saved = await _write([
       for (final existing in _items)
         if (identical(original, existing)) savedItem else existing,
       if (original == null) savedItem,
     ], remember: savedItem);
+    if (saved && mounted) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text(original == null
+            ? '${savedItem.name} ya está en tu despensa.'
+            : 'Guardados los cambios de ${savedItem.name}.')));
+    }
   }
 
   Future<void> _remove(PantryItem item, String message) async {
@@ -499,28 +514,30 @@ class _PantryPageState extends State<PantryPage> {
                 ],
                 OutlinedButton.icon(
                   icon: const Icon(Icons.storefront),
-                  label: const Text('Añadir de Mercadona'),
-                  onPressed: _saving || _adding ? null : _fromStore,
+                  label: const Text('Catálogo de supermercados'),
+                  onPressed: _saving || _adding || _preferences == null ? null : _fromStore,
                 ),
                 if (_adding) const LinearProgressIndicator(),
                 const SizedBox(height: 8),
                 Material(
-                  color: _sageLight,
+                  color: _colors(context).primaryContainer,
                   borderRadius: BorderRadius.circular(18),
                   child: ListTile(
                     leading: const Icon(Icons.inventory_2_outlined),
                     title: Text('${_items.length} alimentos en casa'),
-                    subtitle: Text(
+                    subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(
                       expiring == 0
                           ? 'Sin fechas próximas para revisar'
                           : '$expiring alimentos para revisar',
                     ),
-                    trailing: FilterChip(
+                    FilterChip(
                       tooltip: 'Mostrar vencidos y fechas de etiqueta o revisión hasta dentro de tres días',
                       label: const Text('Revisar fechas'),
                       selected: _expiring,
                       onSelected: (value) => setState(() => _expiring = value),
                     ),
+                    ]),
                   ),
                 ),
                 if (_expiring)
@@ -566,15 +583,22 @@ class _PantryPageState extends State<PantryPage> {
           if (!_loading && _preferences == null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: TextButton(
-                onPressed: _load,
-                child: const Text('Reintentar cargar el almacén'),
-              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('No pudimos abrir tu despensa. Vuelve a intentarlo para consultar tus alimentos.'),
+                TextButton(onPressed: _load, child: const Text('Reintentar cargar el almacén')),
+              ]),
             ),
-          if (!_loading && results.isEmpty)
-            const Padding(
+          if (!_loading && _preferences != null && results.isEmpty)
+            Padding(
               padding: EdgeInsets.all(24),
-              child: Text('No hay alimentos con estos filtros.'),
+              child: Column(children: [
+                Image.asset('assets/branding/huerta.png', height: 100, excludeFromSemantics: true),
+                const SizedBox(height: 12),
+                Text(_items.isEmpty ? 'Tu despensa empieza aquí' : 'No hay alimentos con estos filtros.',
+                    textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 8),
+                Text(_items.isEmpty ? 'Añade lo que tienes en casa para encontrar ideas para cocinar.' : 'Prueba con otro alimento o revisa los filtros.', textAlign: TextAlign.center),
+              ]),
             ),
           LayoutBuilder(
             builder: (context, constraints) {
@@ -639,7 +663,7 @@ class _PantryTile extends StatelessWidget {
     };
     return Card(
       margin: EdgeInsets.zero,
-      color: Colors.white,
+      color: _colors(context).surfaceContainerLow,
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         onTap: onEdit,
@@ -682,7 +706,7 @@ class _PantryTile extends StatelessWidget {
               Text(
                 status,
                 style: TextStyle(
-                  color: remaining! <= 3 ? const Color(0xFF8B3F26) : _sage,
+                  color: remaining! <= 3 ? _colors(context).secondary : _colors(context).primary,
                 ),
               ),
             if (item.amount != null && item.detail.isNotEmpty)
@@ -896,7 +920,7 @@ class _PantryEditorState extends State<_PantryEditor> {
                         'kg',
                         'ml',
                         'L',
-                        'envases',
+                        'envases', 'raciones',
                       ])
                         DropdownMenuItem(value: unit, child: Text(unit)),
                     ],

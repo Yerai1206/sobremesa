@@ -62,11 +62,24 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  fonts:
+    - family: Sobremesa Sans
+      fonts:
+        - asset: assets/fonts/Roboto.ttf
+    - family: Young Serif
+      fonts:
+        - asset: assets/fonts/YoungSerif-Regular.ttf
   assets:
-    - assets/branding/sobremesa-bowl-logo.png
+    - assets/fonts/Roboto-OFL.txt
+    - assets/fonts/YoungSerif-OFL.txt
+    - assets/branding/sello.png
+    - assets/branding/huerta.png
+    - assets/branding/puchero.png
+    - assets/branding/nav/
     - assets/tu-tandem-cesta-diaria.csv
     - assets/catalogo/productos.png
     - assets/mercadona-products.json
+    - assets/openfoodfacts-spain.json
     - assets/recetas/
     - assets/compra/
     - assets/catalogo/frescos.png

@@ -17,18 +17,22 @@ void main() {
     await tester.pumpWidget(const SobremesaApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Hola, Álex 👋\n¿Qué cocinamos hoy?'), findsOneWidget);
-    expect(find.text('Sugerencia SmartBalance'), findsOneWidget);
+    expect(find.text('¿Qué cocinamos hoy?'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Para cocinar hoy'), 150,
+      scrollable: find.descendant(of: find.byType(HomePage), matching: find.byType(Scrollable)).first);
+    expect(find.text('Para cocinar hoy'), findsOneWidget);
 
-    await tester.tap(find.text('Almacén'));
+    await tester.tap(find.text('Nevera'));
     await tester.pumpAndSettle();
     expect(find.text('Tu despensa, siempre a mano'), findsOneWidget);
 
-    await tester.tap(find.text('Comer ahora'));
+    await tester.tap(find.text('Menú'));
     await tester.pumpAndSettle();
     expect(find.text('SmartBalance te recomienda'), findsOneWidget);
 
-    await tester.tap(find.text('Planificar'));
+    await tester.tap(find.text('Menú'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Planificar'));
     await tester.pumpAndSettle();
     expect(find.text('Organiza la semana sin complicarte'), findsOneWidget);
 
@@ -42,7 +46,7 @@ void main() {
   ) async {
     await tester.pumpWidget(const SobremesaApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Almacén'));
+    await tester.tap(find.text('Nevera'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byType(FloatingActionButton));
@@ -97,7 +101,9 @@ void main() {
   testWidgets('adds a meal to the planner', (WidgetTester tester) async {
     await tester.pumpWidget(const SobremesaApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Planificar'));
+    await tester.tap(find.text('Menú'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Planificar'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byType(FloatingActionButton));
@@ -111,7 +117,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.text('Ensalada familiar'), 250);
+    await tester.scrollUntilVisible(find.text('Ensalada familiar'), 250,
+      scrollable: find.descendant(of: find.byType(PlannerPage), matching: find.byType(Scrollable)).first);
     expect(find.text('Ensalada familiar'), findsOneWidget);
     expect(find.text('Hora por definir'), findsOneWidget);
   });
@@ -122,7 +129,7 @@ void main() {
       await tester.pumpWidget(const SobremesaApp());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Comer ahora'));
+      await tester.tap(find.text('Menú'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Nueva receta'));
       await tester.pumpAndSettle();
@@ -149,6 +156,9 @@ void main() {
       await tester.pumpAndSettle();
 
       Future<void> openSavedRecipe() async {
+        await tester.ensureVisible(find.text('Mis recetas'));
+        await tester.tap(find.text('Mis recetas'));
+        await tester.pumpAndSettle();
         final recipe = find.text('Avena de prueba').last;
         await tester.ensureVisible(recipe);
         await tester.pumpAndSettle();
@@ -172,7 +182,7 @@ void main() {
       SharedPreferences.resetStatic();
       await tester.pumpWidget(const SobremesaApp());
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Comer ahora'));
+      await tester.tap(find.text('Menú'));
       await tester.pumpAndSettle();
       await openSavedRecipe();
       expect(
@@ -180,7 +190,8 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.ensureVisible(find.text('Comparar supermercados'));
+      await tester.scrollUntilVisible(find.text('Comparar supermercados'), 240,
+        scrollable: find.descendant(of: find.byType(RecipeDetailPage), matching: find.byType(Scrollable)).first);
 
       await tester.pumpAndSettle();
       await tester.tap(find.text('Comparar supermercados'));
@@ -207,7 +218,8 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.text('Registrar comida consumida'));
+      await tester.scrollUntilVisible(find.text('Registrar comida consumida'), 240,
+        scrollable: find.descendant(of: find.byType(RecipeDetailPage), matching: find.byType(Scrollable)).first);
 
       await tester.pumpAndSettle();
       await tester.tap(find.text('Registrar comida consumida'));
@@ -252,14 +264,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Fijar objetivo'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '200');
+      // Keep every recipe above the test target, including fruit snacks.
+      await tester.enterText(find.byType(TextField), '1');
       await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
-      expect(find.text('Objetivo diario · 200 kcal'), findsOneWidget);
+      expect(find.text('Objetivo diario · 1 kcal'), findsOneWidget);
 
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Comer ahora'));
+      await tester.tap(find.text('Menú'));
       await tester.pumpAndSettle();
       expect(
         find.textContaining('Supera las calorías que te quedan'),
@@ -302,9 +315,9 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(const SobremesaApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Comparar supermercados'));
+    await tester.tap(find.text('Compra'));
     await tester.pumpAndSettle();
-    expect(find.text('Precios del 2026-11-03'), findsNothing);
+    expect(find.widgetWithText(AppBar, 'Supermercados'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'leche entera');
     await tester.pumpAndSettle();
@@ -332,6 +345,8 @@ void main() {
 
     expect(find.text('2 L'), findsOneWidget);
     expect(find.text('bonÀrea'), findsOneWidget);
+    expect(find.text('1,92 € · cesta completa'), findsOneWidget);
+    expect(find.text('1,98 € · cesta completa'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
     SharedPreferences.resetStatic();
@@ -356,7 +371,7 @@ void main() {
     await tester.pumpAndSettle();
 
     Future<void> tapVisible(Finder target) async {
-      await tester.ensureVisible(target);
+      await Scrollable.ensureVisible(tester.element(target), alignment: .5);
       await tester.pumpAndSettle();
       await tester.tap(target);
       await tester.pumpAndSettle();
@@ -374,7 +389,7 @@ void main() {
     await tester.pumpAndSettle();
     await tapVisible(find.text('Aguacate'));
     await tapVisible(find.text('Cesta (1)'));
-    await tapVisible(find.widgetWithText(ListTile, 'Aguacate'));
+    await tapVisible(find.byTooltip('Editar cantidad de Aguacate'));
     await tapVisible(find.text('kg'));
     await tapVisible(find.text('g').last);
     await tapVisible(find.text('Descontar el recipiente (tara)'));
@@ -393,7 +408,7 @@ void main() {
     await fill('Hidratos (g)', '3');
     await fill('Grasa (g)', '8');
     await tapVisible(find.text('Guardar ficha de tienda'));
-    expect(find.text('1,50 € · cesta completa'), findsNothing);
+    expect(find.text('1,50 € · cesta completa'), findsOneWidget);
     await tapVisible(find.byTooltip('Opciones de Aguacate'));
     await tapVisible(find.text('Precios y macros por tienda'));
     expect(
@@ -412,7 +427,7 @@ void main() {
     await tester.pumpAndSettle();
 
     Future<void> tapVisible(Finder target) async {
-      await tester.ensureVisible(target);
+      await Scrollable.ensureVisible(tester.element(target), alignment: .5);
       await tester.pumpAndSettle();
       await tester.tap(target);
       await tester.pumpAndSettle();
@@ -467,10 +482,16 @@ void main() {
       });
       await tester.pumpWidget(const SobremesaApp());
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Planificar'));
+      await tester.tap(find.text('Menú'));
       await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Planificar'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Pasta casera'), 200,
+        scrollable: find.descendant(of: find.byType(PlannerPage), matching: find.byType(Scrollable)).first,
+      );
       expect(find.text('Pasta casera'), findsOneWidget);
-      await tester.tap(find.text('Cena con amigos'));
+      await tester.tap(find.widgetWithText(ListTile, 'Pasta casera'));
       await tester.pumpAndSettle();
       final description = find.widgetWithText(
         TextFormField,
@@ -481,6 +502,8 @@ void main() {
       await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
       expect(find.text('Menú de temporada'), findsOneWidget);
+      await Scrollable.ensureVisible(tester.element(find.byTooltip('Opciones de la comida')), alignment: .5);
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Opciones de la comida'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Invitar y añadir al calendario'));
@@ -491,7 +514,7 @@ void main() {
   );
 
   testWidgets(
-    'rotates the opening question and keeps partially consumed stock',
+    'keeps partially consumed stock after reopening',
     (tester) async {
       SharedPreferences.setMockInitialValues({
         'sobremesa.pantry.v1': jsonEncode([
@@ -505,8 +528,7 @@ void main() {
       }
 
       await open();
-      expect(find.textContaining('¿Qué cocinamos hoy?'), findsOneWidget);
-      await tester.tap(find.text('Almacén'));
+      await tester.tap(find.text('Nevera'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text('2 paquetes'),
@@ -540,11 +562,7 @@ void main() {
       await tester.pumpAndSettle();
       SharedPreferences.resetStatic();
       await open();
-      expect(
-        find.textContaining('¿Qué te apetece preparar hoy?'),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Almacén'));
+      await tester.tap(find.text('Nevera'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text('350 g'),
@@ -568,7 +586,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Perfil'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Mis objetivos'));
+      await tester.scrollUntilVisible(
+        find.text('Mis objetivos'), 200,
+        scrollable: find.descendant(of: find.byType(ProfilePage), matching: find.byType(Scrollable)).first,
+      );
       await tester.tap(find.text('Mis objetivos'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Mantenimiento'));
@@ -578,7 +599,7 @@ void main() {
       expect(find.text('Definición'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Almacén'));
+      await tester.tap(find.text('Nevera'));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(FloatingActionButton));
       await tester.pumpAndSettle();

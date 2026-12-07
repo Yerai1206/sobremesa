@@ -13,30 +13,35 @@ class DailyEnergyPage extends StatelessWidget {
       final target = journal.target;
       final difference = target == null ? null : target - consumed;
       return Scaffold(
-        appBar: AppBar(title: const Text('Calorías de hoy')),
+        appBar: AppBar(title: const Text('Mis objetivos')),
         body: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 700),
+            constraints: const BoxConstraints(maxWidth: 1400),
             child: ListView(
               padding: const EdgeInsets.all(24),
               children: [
+                Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: _forest, borderRadius: BorderRadius.circular(24)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Tu equilibrio diario', style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 12),
                 Text(
                   '${consumed.round()} kcal consumidas',
-                  style: Theme.of(context).textTheme.headlineSmall,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Colors.white),
                 ),
                 if (target != null) ...[
-                  Text('Objetivo diario · $target kcal'),
+                  Text('Objetivo diario · $target kcal', style: const TextStyle(color: Colors.white)),
                   const SizedBox(height: 12),
                   LinearProgressIndicator(
+                    color: _paper, backgroundColor: const Color(0xFF597366),
                     value: (consumed / target).clamp(0.0, 1.0),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     difference! >= 0
                         ? '${difference.round()} kcal hasta tu objetivo'
-                        : '${(-difference).round()} kcal por encima de tu objetivo',
+                        : '${(-difference).round()} kcal por encima de tu objetivo', style: const TextStyle(color: Colors.white),
                   ),
                 ],
+                ])),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
@@ -67,11 +72,11 @@ class DailyEnergyPage extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 14),
-                FilledButton.icon(
+                Align(alignment: Alignment.centerLeft, child: FilledButton.icon(
                   onPressed: () => _openGoalQuiz(context, journal),
                   icon: const Icon(Icons.explore_outlined),
                   label: const Text('Descubrir mi objetivo'),
-                ),
+                )),
                 _PlanPicker(journal),
                 if (target != null) _MacroTargets(target),
                 const SizedBox(height: 24),

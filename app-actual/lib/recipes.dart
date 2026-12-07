@@ -114,6 +114,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
     );
     if (!mounted) return;
     if (saved) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('«${_name.text.trim()}» ya está en tu recetario.')));
       Navigator.pop(context);
     } else {
       setState(() => _saving = false);
@@ -349,7 +350,7 @@ Future<bool> _saveFoodData(
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('No se pudo guardar. Inténtalo de nuevo.'),
+          content: Text('No pudimos guardar el cambio. Vuelve a intentarlo.'),
         ),
       );
     }
@@ -361,12 +362,13 @@ class RecipeDetailPage extends StatefulWidget {
   const RecipeDetailPage({
     super.key,
     required this.journal,
-    required this.recipeId,
+    required this.recipeId, this.onChef,
     required this.onPlan,
   });
 
   final FoodJournal journal;
   final String recipeId;
+  final void Function(Recipe,int)? onChef;
   final Future<bool> Function(Recipe) onPlan;
 
   @override
@@ -379,6 +381,23 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
   int? _servings;
   final _doneSteps = <int>{};
 
+  Future<void> _swapPoultry(Recipe original, Ingredient ingredient) async {
+    final chicken = _normalize(ingredient.name).contains('pavo');
+    final replacement = chicken ? 'Pechuga de pollo' : 'Pavo picado';
+    final energy = chicken ? 120.0 : 140.0;
+    final updated = Recipe(
+      id: original.id,
+      name: original.name.replaceAll(chicken ? 'pavo' : 'pollo', chicken ? 'pollo' : 'pavo'),
+      servings: original.servings,
+      kind: original.kind,
+      ingredients: [for (final item in original.ingredients)
+        if (identical(item, ingredient)) Ingredient(replacement, item.grams, energy) else item],
+      steps: original.steps.replaceAll(chicken ? 'pavo' : 'pollo', chicken ? 'pollo' : 'pavo'),
+      minutes: original.minutes, difficulty: original.difficulty, tags: original.tags,
+    );
+    await _saveFoodData(context, () => widget.journal.saveRecipe(updated));
+  }
+
   Future<void> _addToPlan(Recipe recipe) async {
     setState(() => _busy = true);
     final saved = await widget.onPlan(recipe);
@@ -386,7 +405,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
     setState(() => _busy = false);
     if (saved) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Receta en el planificador')),
+        SnackBar(content: Text('«${recipe.name}» ya está en tu planificador.')),
       );
     }
   }
@@ -396,7 +415,16 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
     listenable: widget.journal,
     builder: (context, _) {
       final original = widget.journal.findRecipe(widget.recipeId);
-      if (original == null) return const Scaffold(body: Center(child: Text('Esta receta ya no está disponible.')));
+      if (original == null) return Scaffold(
+        appBar: AppBar(title: const Text('Receta')),
+        body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Image.asset('assets/branding/puchero.png', height: 110, excludeFromSemantics: true),
+          const SizedBox(height: 16),
+          const Text('Esta receta ya no está disponible.', textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          if (Navigator.canPop(context)) OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Volver al recetario')),
+        ]))),
+      );
       final portions = _servings ?? original.servings;
       final factor = portions / original.servings;
       final recipe = Recipe(id: original.id, name: original.name, servings: portions,
@@ -409,6 +437,11 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
         appBar: AppBar(
           title: const Text('Receta'),
           actions: [
+            IconButton(
+              tooltip: widget.journal.favorites.contains(original.id) ? 'Quitar de favoritos' : 'Añadir a favoritos',
+              icon: Icon(widget.journal.favorites.contains(original.id) ? Icons.favorite : Icons.favorite_border),
+              onPressed: () => _saveFoodData(context, () => widget.journal.toggleFavorite(original.id)),
+            ),
             IconButton(
               tooltip: 'Editar receta',
               icon: const Icon(Icons.edit_outlined),
@@ -429,11 +462,11 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
               children: [
                 ClipRRect(borderRadius: BorderRadius.circular(24), child:
                   photo != null ? Image.asset(photo, height: 260, width: double.infinity, fit: BoxFit.cover) :
-                  Container(height: 150, color: _sageLight, child: const Center(child: Icon(Icons.restaurant_menu, size: 68, color: _sage)))),
+                  Container(height: 150, color: _colors(context).primaryContainer, child: Center(child: Image.asset('assets/branding/puchero.png', height: 110, excludeFromSemantics: true)))),
                 const SizedBox(height: 18),
                 Text(
                   recipe.name,
-                  style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: _sage, letterSpacing: -.6),
+                  style: Theme.of(context).textTheme.headlineMedium,
                 ),
                 Text(
                   '${recipe.kind.label} · ${recipe.servings} raciones · ${recipe.kcalPerServing.round()} kcal por ración',
@@ -451,24 +484,25 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                     for (final tag in recipe.tags) Chip(label: Text(tag)),
                   ],
                 ),
+                if(widget.onChef != null && original.steps.trim().isNotEmpty) FilledButton.icon(onPressed:()=>widget.onChef!(original,portions),icon:const Icon(Icons.soup_kitchen_outlined),label:const Text('Modo chef')),
                 if (film != null) Padding(padding: const EdgeInsets.only(top: 12), child: OutlinedButton.icon(
                   onPressed: film, icon: const Icon(Icons.play_circle_outline), label: const Text('Ver vídeo ilustrativo · receta base'))),
                 const SizedBox(height: 20),
                 _RecipeBox(title: '¿Cuántos nos sentamos a la mesa?', child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     IconButton.filledTonal(tooltip: 'Quitar una ración', onPressed: portions > 1 ? () => setState(() => _servings = portions - 1) : null, icon: const Icon(Icons.remove)),
-                    Expanded(child: Text('$portions ${portions == 1 ? 'ración' : 'raciones'}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: _sage))),
+                    Expanded(child: Text('$portions ${portions == 1 ? 'ración' : 'raciones'}', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: _colors(context).primary))),
                     IconButton.filledTonal(tooltip: 'Añadir una ración', onPressed: portions < 24 ? () => setState(() => _servings = portions + 1) : null, icon: const Icon(Icons.add)),
                   ]),
                   const SizedBox(height: 12),
                   Text('${recipe.kcal.round()} kcal en total · ${recipe.kcalPerServing.round()} kcal por ración', style: const TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 6),
-                  const Text('Las cantidades se ajustan al momento. La energía es aproximada; los tiempos de cocción no se multiplican por las raciones.', style: TextStyle(color: Color(0xFF68736D), height: 1.4)),
+                  Text('Las cantidades de la lista se ajustan a las raciones. Las cantidades indicadas en los pasos corresponden a la receta original. La energía es aproximada y puede variar según los productos y la preparación.', style: TextStyle(color: _colors(context).onSurfaceVariant, height: 1.4)),
                 ])),
                 const SizedBox(height: 16),
                 _RecipeBox(title: 'Ingredientes sobre la mesa', child: Column(children: [
                 for (final item in recipe.ingredients)
-                  CheckboxListTile(
+                  Column(children: [CheckboxListTile(
                     value: prepared.contains(item.name),
                     onChanged: (v) => setState(() {
                       if (v == true) {
@@ -482,19 +516,35 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                     subtitle: Text('${_number(item.grams)} g · ${item.kcal.round()} kcal en esta cantidad'),
                     secondary: _IngredientPicture(item.name),
                   ),
+                  if (original.id == 'macarrones-fit' && (item.name == 'Pavo picado' || item.name == 'Pechuga de pollo'))
+                    Column(children: [
+                    _FoodNutritionTag(item.name, widget.journal, liquid: false),
+                    Align(alignment: Alignment.centerRight, child: TextButton.icon(
+                      onPressed: () => _swapPoultry(original, original.ingredients.firstWhere((i) => i.name == item.name)),
+                      icon: const Icon(Icons.swap_horiz),
+                      label: Text(item.name == 'Pavo picado' ? 'Cambiar por pollo picado' : 'Cambiar por pavo picado'),
+                    )),
+                    ]),
+                  ]),
                 ])),
                 const SizedBox(height: 16),
+                if (_recipeOrigins[original.id] case final url?) ListTile(
+                  title: const Text('Adaptación de RecetasGratis'),
+                  subtitle: const Text('Raciones, pesos y pasos adaptados. Energía aproximada a partir de los ingredientes.'),
+                  trailing: const Icon(Icons.open_in_new),
+                  onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+                ),
                 _RecipeBox(title: 'Manos a la cocina', child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   if (portions != original.servings) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('Usa las cantidades de la lista ajustada. Las cantidades escritas en las instrucciones originales o en el vídeo corresponden a ${original.servings} raciones.')),
-                  Text('${_doneSteps.length} de ${steps.length} pasos completados', style: const TextStyle(color: _sage)),
+                  Text('${_doneSteps.length} de ${steps.length} pasos completados', style: TextStyle(color: _colors(context).primary)),
                   const SizedBox(height: 12),
                   for (var index = 0; index < steps.length; index++) Padding(
                     padding: const EdgeInsets.only(bottom: 12),
-                    child: Material(color: _doneSteps.contains(index) ? _sageLight : _cream, borderRadius: BorderRadius.circular(18), child: CheckboxListTile(
+                    child: Material(color: _doneSteps.contains(index) ? _colors(context).primaryContainer : _colors(context).surface, borderRadius: BorderRadius.circular(18), child: CheckboxListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       value: _doneSteps.contains(index),
                       onChanged: (done) => setState(() => done == true ? _doneSteps.add(index) : _doneSteps.remove(index)),
-                      secondary: CircleAvatar(backgroundColor: _sage, foregroundColor: Colors.white, child: Text('${index + 1}')),
+                      secondary: CircleAvatar(backgroundColor: _forest, foregroundColor: Colors.white, child: Text('${index + 1}')),
                       title: Text(steps[index], style: const TextStyle(fontSize: 15, height: 1.6)),
                     )),
                   ),

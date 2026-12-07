@@ -67,3 +67,9 @@ void showSalmonFilm() => _showSalmonFilm();
 @JS('sobremesaToastFilm')
 external void _showToastFilm();
 void showToastFilm() => _showToastFilm();
+
+@JS('refreshAppearance')
+external void refreshBrowserAppearance();
+@JS('sobremesaChef')
+external JSString _chefDevice(JSString action, JSString value);
+String chefDevice(String action,[String value='']) => _chefDevice(action.toJS,value.toJS).toDart;
