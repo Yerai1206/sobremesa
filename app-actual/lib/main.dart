@@ -28,6 +28,7 @@ part 'retail_live.dart';
 part 'retail_offers.dart';
 part 'planner_events.dart';
 part 'pantry.dart';
+part 'kitchen_inventory.dart';
 part 'mercadona_pantry.dart';
 part 'eating_plans.dart';
 part 'weekly_prep.dart';
@@ -188,7 +189,7 @@ class _SobremesaShellState extends State<SobremesaShell> {
         onQuiz: () => _openGoalQuiz(context, _journal),
       ),
       PantryPage(
-        key: _pantry,
+        key: _pantry, onCook: () => _selectPage(2),
         journal: _journal,
         onChanged: (names) => setState(() => _stock = names),
       ),

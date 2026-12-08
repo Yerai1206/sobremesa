@@ -46,6 +46,11 @@ void notifyFromBrowser(String title, String message) {
   }
 }
 
+@JS('sobremesaScanImage')
+external JSPromise<JSString?> _scanKitchenImage(JSString kind, JSBoolean camera);
+Future<String?> scanKitchenImage(String kind, bool camera) async =>
+    (await _scanKitchenImage(kind.toJS, camera.toJS).toDart)?.toDart;
+
 @JS('sobremesaPickPhoto')
 external JSPromise<JSString?> _pickPhoto();
 Future<String?> pickPurchasePhoto() async =>

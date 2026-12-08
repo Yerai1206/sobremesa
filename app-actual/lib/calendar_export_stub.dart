@@ -1,3 +1,5 @@
+Future<String?> scanKitchenImage(String kind, bool camera) async => null;
+
 void downloadCalendar(String contents) {}
 
 bool browserAlertsGranted() => false;

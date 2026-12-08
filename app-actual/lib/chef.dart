@@ -355,14 +355,15 @@ class _ChefState extends State<_ChefPage> {
                   .where(
                     (p) =>
                         _normalize(p.name) == _normalize(ing.name) &&
-                        p.amount != null &&
+                        (p.daysLeft ?? 0) >= 0 && p.amount != null &&
                         ['g', 'kg'].contains(p.unit),
                   )
                   .toList()
                 ..sort(
-                  (a, b) => (a.expiry ?? DateTime(9999)).compareTo(
-                    b.expiry ?? DateTime(9999),
-                  ),
+                  (a, b) {
+                    final first = (a.expiry ?? DateTime(9999)).compareTo(b.expiry ?? DateTime(9999));
+                    return first != 0 ? first : (a.bought ?? DateTime(9999)).compareTo(b.bought ?? DateTime(9999));
+                  },
                 );
           for (final p in matches) {
             if (grams <= 0) break;
@@ -383,7 +384,7 @@ class _ChefState extends State<_ChefPage> {
         if (served < dish.portions)
           stock.add(
             PantryItem(
-              'Sobras de ${dish.recipe.name}',
+              'Sobras de ${dish.recipe.name}', location: 'Nevera',
               unit: 'raciones',
               amount: (dish.portions - served).toDouble(),
               group: PantryGroup.chilled,

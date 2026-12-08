@@ -159,7 +159,7 @@ class _HomeDashboardState extends State<_HomeDashboard> {
     final cents = await showDialog<int>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Gasto acumulado del periodo'),
+        title: const Text('Gasto del periodo aparte de los tickets'),
         content: Form(
           key: form,
           child: TextFormField(
@@ -288,7 +288,7 @@ class _HomeDashboardState extends State<_HomeDashboard> {
         : DateTime(now.year, now.month, now.day - now.weekday + 1);
     final spendKey =
         'sobremesa.home.spent.${monthly ? "month" : "week"}.${_dayKey(period)}';
-    final spent = prefs.getInt(spendKey) ?? 0;
+    final spent = (prefs.getInt(spendKey) ?? 0) + _receiptSpend(prefs, period, now);
     final names = {
       home.displayName,
       ...home.journal.members,

@@ -101,6 +101,10 @@ PantryGroup _storedPantryGroup(Map<String, dynamic> json) {
 class PantryItem {
   const PantryItem(
     this.name, {
+    this.location = 'Despensa',
+    this.opened,
+    this.bestBefore = false,
+    this.minimum,
     this.detail = '',
     this.store = '',
     this.variant = '',
@@ -113,6 +117,10 @@ class PantryItem {
     this.bought,
   });
 
+  final String location;
+  final DateTime? opened;
+  final bool bestBefore;
+  final double? minimum;
   final String name, detail, unit, store, variant, photo;
   final Map<String, dynamic> product;
   final double? amount;
@@ -140,6 +148,10 @@ class PantryItem {
 
   PantryItem withAmount(double value) => PantryItem(
     name,
+    location: location,
+    opened: opened,
+    bestBefore: bestBefore,
+    minimum: minimum,
     detail: detail,
     store: store,
     variant: variant,
@@ -154,6 +166,10 @@ class PantryItem {
 
   Map<String, Object> toJson() => {
     'name': name,
+    'location': location,
+    'opened': ?opened?.toIso8601String(),
+    'bestBefore': bestBefore,
+    'minimum': ?minimum,
     if (product.isNotEmpty) 'product': product,
     'detail': detail,
     'store': store,
@@ -169,6 +185,10 @@ class PantryItem {
 
   factory PantryItem.fromJson(Map<String, dynamic> json) => PantryItem(
     json['name'] as String,
+    location: json['location'] as String? ?? 'Despensa',
+    opened: DateTime.tryParse(json['opened'] as String? ?? ''),
+    bestBefore: json['bestBefore'] == true,
+    minimum: (json['minimum'] as num?)?.toDouble(),
     product: json['product'] as Map<String, dynamic>? ?? {},
     store: json['store'] as String? ?? '',
     variant: json['variant'] as String? ?? '',
@@ -183,7 +203,13 @@ class PantryItem {
 }
 
 class PantryPage extends StatefulWidget {
-  const PantryPage({super.key, required this.onChanged, required this.journal});
+  const PantryPage({
+    super.key,
+    required this.onChanged,
+    required this.journal,
+    this.onCook,
+  });
+  final VoidCallback? onCook;
   final FoodJournal journal;
   final ValueChanged<List<PantryItem>> onChanged;
   @override
@@ -210,10 +236,21 @@ class _PantryPageState extends State<PantryPage> {
   ];
   List<PantryItem> _history = [];
   Set<String> _chefReceipts = {};
+  List<Map<String, dynamic>> ledger = [];
+  Set<String> savedSpaces = {};
   bool _adding = false;
   SharedPreferences? _preferences;
   bool _loading = true, _saving = false, _expiring = false;
   PantryGroup? _group;
+  String? _location;
+  Set<String> get spaces => {
+    'Nevera',
+    'Despensa',
+    'Congelador',
+    ...savedSpaces,
+    ..._items.map((i) => i.location),
+    ..._history.map((i) => i.location),
+  };
   String _query = '';
 
   @override
@@ -238,7 +275,15 @@ class _PantryPageState extends State<PantryPage> {
       setState(() {
         _preferences = prefs;
         _items = items;
-        _chefReceipts = decoded is Map ? Set<String>.from(decoded['chefReceipts'] ?? []) : {};
+        savedSpaces = decoded is Map
+            ? Set<String>.from(decoded['spaces'] ?? [])
+            : {};
+        ledger = decoded is Map
+            ? List<Map<String, dynamic>>.from(decoded['ledger'] ?? [])
+            : [];
+        _chefReceipts = decoded is Map
+            ? Set<String>.from(decoded['chefReceipts'] ?? [])
+            : {};
         _history = decoded is Map
             ? (decoded['history'] as List)
                   .cast<Map<String, dynamic>>()
@@ -249,10 +294,11 @@ class _PantryPageState extends State<PantryPage> {
       });
       _notifyPantry();
     } catch (_) {
-      if (mounted) setState(() {
-        _loading = false;
-        _preferences = null;
-      });
+      if (mounted)
+        setState(() {
+          _loading = false;
+          _preferences = null;
+        });
     }
   }
 
@@ -261,9 +307,21 @@ class _PantryPageState extends State<PantryPage> {
       if ((item.daysLeft ?? 0) >= 0) item,
   ]);
 
-  Future<bool> _write(List<PantryItem> next, {PantryItem? remember, String? chefReceipt}) async {
+  Future<bool> _write(
+    List<PantryItem> next, {
+    PantryItem? remember,
+    String? chefReceipt,
+    Map<String, dynamic>? event,
+    Set<String>? locations,
+  }) async {
     if (_saving || _preferences == null) return false;
     setState(() => _saving = true);
+    final nextLedger = [...ledger, ?event];
+    final nextSpaces = {
+      ...spaces,
+      ...?locations,
+      ...next.map((i) => i.location),
+    };
     final receipts = {..._chefReceipts, ?chefReceipt};
     final history = remember == null
         ? _history
@@ -274,7 +332,13 @@ class _PantryPageState extends State<PantryPage> {
     final saved = await _saveFoodData(context, () async {
       if (!await _preferences!.setString(
         _storageKey,
-        jsonEncode({'items': next, 'history': history, 'chefReceipts':receipts.toList()}),
+        jsonEncode({
+          'spaces': nextSpaces.toList(),
+          'ledger': nextLedger,
+          'items': next,
+          'history': history,
+          'chefReceipts': receipts.toList(),
+        }),
       )) {
         throw StateError('No se pudo guardar el almacén');
       }
@@ -284,12 +348,42 @@ class _PantryPageState extends State<PantryPage> {
       _saving = false;
       if (saved) {
         _items = next;
+        savedSpaces = nextSpaces;
+        ledger = nextLedger;
         _chefReceipts = receipts;
         _history = history;
       }
     });
-    if (saved) _notifyPantry();
+    if (saved) {
+      _notifyPantry();
+      await _restock(next, history);
+    }
     return saved;
+  }
+
+  Future<void> _restock(
+    List<PantryItem> items,
+    List<PantryItem> history,
+  ) async {
+    for (final habitual in history.where((i) => (i.minimum ?? 0) > 0)) {
+      final stock = items.where((i) => _samePurchase(i, habitual));
+      if (stock.any((i) => i.amount == null)) continue;
+      final quantity = stock.fold<double>(0, (sum, i) => sum + i.amount!);
+      if (quantity >= habitual.minimum!) continue;
+      final barcode = habitual.product['barcode'];
+      final id = barcode == null
+          ? 'pantry-${_normalize(habitual.name)}-${habitual.unit}'
+          : 'ean-$barcode';
+      if (widget.journal.retailBasket.containsKey(id)) continue;
+      if (!mounted) return;
+      await _saveFoodData(
+        context,
+        () => widget.journal._addRetailProduct(
+          _RetailProduct(id, habitual.name, habitual.unit),
+          quantity: habitual.minimum! - quantity,
+        ),
+      );
+    }
   }
 
   Future<void> _fromStore() async {
@@ -317,7 +411,9 @@ class _PantryPageState extends State<PantryPage> {
       var product = old.product;
       if (product.isNotEmpty) product = await _checkProduct(product);
       if (!mounted) return;
-      final data = old.toJson()..remove('expiry');
+      final data = old.toJson()
+        ..remove('expiry')
+        ..remove('opened');
       data['bought'] = _dayKey(DateTime.now());
       if (product.isNotEmpty) {
         data['product'] = product;
@@ -327,7 +423,9 @@ class _PantryPageState extends State<PantryPage> {
       if (await _write([..._items, item], remember: item) && mounted) {
         ScaffoldMessenger.of(context)
           ..clearSnackBars()
-          ..showSnackBar(SnackBar(content: Text('${item.name} ya está en tu despensa.')));
+          ..showSnackBar(
+            SnackBar(content: Text('${item.name} ya está en tu despensa.')),
+          );
       }
     } finally {
       if (mounted) setState(() => _adding = false);
@@ -337,7 +435,7 @@ class _PantryPageState extends State<PantryPage> {
   Future<void> _edit([PantryItem? original]) async {
     var item = await showDialog<PantryItem>(
       context: context,
-      builder: (_) => _PantryEditor(original),
+      builder: (_) => _PantryEditor(original, spaces),
     );
     if (!mounted || item == null) return;
     var product = item.product;
@@ -371,15 +469,26 @@ class _PantryPageState extends State<PantryPage> {
     if (saved && mounted) {
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text(original == null
-            ? '${savedItem.name} ya está en tu despensa.'
-            : 'Guardados los cambios de ${savedItem.name}.')));
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              original == null
+                  ? '${savedItem.name} ya está en tu despensa.'
+                  : 'Guardados los cambios de ${savedItem.name}.',
+            ),
+          ),
+        );
     }
   }
 
-  Future<void> _remove(PantryItem item, String message) async {
+  Future<void> _remove(
+    PantryItem item,
+    String message, {
+    Map<String, dynamic>? event,
+  }) async {
     if (!await _write(
           _items.where((other) => !identical(other, item)).toList(),
+          event: event,
         ) ||
         !mounted) {
       return;
@@ -389,10 +498,12 @@ class _PantryPageState extends State<PantryPage> {
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          action: SnackBarAction(
-            label: 'Deshacer',
-            onPressed: () => _write([..._items, item]),
-          ),
+          action: event != null
+              ? null
+              : SnackBarAction(
+                  label: 'Deshacer',
+                  onPressed: () => _write([..._items, item]),
+                ),
         ),
       );
   }
@@ -446,6 +557,7 @@ class _PantryPageState extends State<PantryPage> {
         _items
             .where(
               (item) =>
+                  (_location == null || item.location == _location) &&
                   (_group == null || item.group == _group) &&
                   (!_expiring || (item.daysToReview ?? 99) <= 3) &&
                   _normalize(item.name).contains(_normalize(_query)),
@@ -455,6 +567,10 @@ class _PantryPageState extends State<PantryPage> {
             final order = (a.daysToReview ?? 999999).compareTo(
               b.daysToReview ?? 999999,
             );
+            final age = (a.bought?.toIso8601String() ?? '9999').compareTo(
+              b.bought?.toIso8601String() ?? '9999',
+            );
+            if (order == 0 && age != 0) return age;
             return order == 0
                 ? _normalize(a.name).compareTo(_normalize(b.name))
                 : order;
@@ -471,7 +587,7 @@ class _PantryPageState extends State<PantryPage> {
         padding: const EdgeInsets.only(bottom: 100),
         children: [
           const PageHeader(
-            title: 'Almacén',
+            title: 'Mi cocina',
             subtitle: 'Tu despensa, siempre a mano',
           ),
           Padding(
@@ -479,6 +595,24 @@ class _PantryPageState extends State<PantryPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final space in <String?>[null, ...spaces])
+                      ChoiceChip(
+                        label: Text(space ?? 'Todos'),
+                        selected: _location == space,
+                        onSelected: (_) => setState(() => _location = space),
+                      ),
+                  ],
+                ),
+                _KitchenActions(this),
+                if (widget.onCook != null)
+                  TextButton.icon(
+                    onPressed: widget.onCook,
+                    icon: const Icon(Icons.restaurant_menu),
+                    label: const Text('¿Qué puedo cocinar con esto?'),
+                  ),
                 if (_history.isNotEmpty) ...[
                   Text(
                     'Volver a comprar',
@@ -515,7 +649,9 @@ class _PantryPageState extends State<PantryPage> {
                 OutlinedButton.icon(
                   icon: const Icon(Icons.storefront),
                   label: const Text('Catálogo de supermercados'),
-                  onPressed: _saving || _adding || _preferences == null ? null : _fromStore,
+                  onPressed: _saving || _adding || _preferences == null
+                      ? null
+                      : _fromStore,
                 ),
                 if (_adding) const LinearProgressIndicator(),
                 const SizedBox(height: 8),
@@ -525,19 +661,25 @@ class _PantryPageState extends State<PantryPage> {
                   child: ListTile(
                     leading: const Icon(Icons.inventory_2_outlined),
                     title: Text('${_items.length} alimentos en casa'),
-                    subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(
-                      expiring == 0
-                          ? 'Sin fechas próximas para revisar'
-                          : '$expiring alimentos para revisar',
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          expiring == 0
+                              ? 'Sin fechas próximas para revisar'
+                              : (expiring == 1
+                                    ? '1 alimento necesita tu atención'
+                                    : '$expiring alimentos necesitan tu atención'),
+                        ),
+                        FilterChip(
+                          tooltip: 'Mostrar vencidos y fechas de etiqueta o revisión hasta dentro de tres días',
+                          label: const Text('Revisar fechas'),
+                          selected: _expiring,
+                          onSelected: (value) =>
+                              setState(() => _expiring = value),
+                        ),
+                      ],
                     ),
-                    FilterChip(
-                      tooltip: 'Mostrar vencidos y fechas de etiqueta o revisión hasta dentro de tres días',
-                      label: const Text('Revisar fechas'),
-                      selected: _expiring,
-                      onSelected: (value) => setState(() => _expiring = value),
-                    ),
-                    ]),
                   ),
                 ),
                 if (_expiring)
@@ -564,7 +706,7 @@ class _PantryPageState extends State<PantryPage> {
                   runSpacing: 5,
                   children: [
                     ChoiceChip(
-                      label: const Text('Todos'),
+                      label: const Text('Todas las categorías'),
                       selected: _group == null,
                       onSelected: (_) => setState(() => _group = null),
                     ),
@@ -583,22 +725,46 @@ class _PantryPageState extends State<PantryPage> {
           if (!_loading && _preferences == null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('No pudimos abrir tu despensa. Vuelve a intentarlo para consultar tus alimentos.'),
-                TextButton(onPressed: _load, child: const Text('Reintentar cargar el almacén')),
-              ]),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'No pudimos abrir tu despensa. Vuelve a intentarlo para consultar tus alimentos.',
+                  ),
+                  TextButton(
+                    onPressed: _load,
+                    child: const Text('Reintentar cargar el almacén'),
+                  ),
+                ],
+              ),
             ),
           if (!_loading && _preferences != null && results.isEmpty)
             Padding(
               padding: EdgeInsets.all(24),
-              child: Column(children: [
-                Image.asset('assets/branding/huerta.png', height: 100, excludeFromSemantics: true),
-                const SizedBox(height: 12),
-                Text(_items.isEmpty ? 'Tu despensa empieza aquí' : 'No hay alimentos con estos filtros.',
-                    textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 8),
-                Text(_items.isEmpty ? 'Añade lo que tienes en casa para encontrar ideas para cocinar.' : 'Prueba con otro alimento o revisa los filtros.', textAlign: TextAlign.center),
-              ]),
+              child: Column(
+                children: [
+                  Image.asset(
+                    'assets/branding/huerta.png',
+                    height: 100,
+                    excludeFromSemantics: true,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    _items.isEmpty
+                        ? 'Tu despensa empieza aquí'
+                        : 'No hay alimentos con estos filtros.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _items.isEmpty
+                        ? 'Añade lo que tienes en casa para encontrar ideas para cocinar.'
+                        : 'Prueba con otro alimento o revisa los filtros.',
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
             ),
           LayoutBuilder(
             builder: (context, constraints) {
@@ -619,6 +785,18 @@ class _PantryPageState extends State<PantryPage> {
                           journal: widget.journal,
                           onEdit: _saving ? null : () => _edit(item),
                           onConsume: _saving ? null : () => _consume(item),
+                          onWaste: _saving
+                              ? null
+                              : () => _remove(
+                                  item,
+                                  'Desperdicio registrado · ${item.name}',
+                                  event: {
+                                    'type': 'waste',
+                                    'name': item.name,
+                                    'amount': item.stock,
+                                    'date': _dayKey(DateTime.now()),
+                                  },
+                                ),
                           onDelete: _saving
                               ? null
                               : () => _remove(
@@ -645,22 +823,25 @@ class _PantryTile extends StatelessWidget {
     this.onEdit,
     this.onConsume,
     this.onDelete,
+    this.onWaste,
   });
   final PantryItem item;
-  final VoidCallback? onEdit, onConsume, onDelete;
+  final VoidCallback? onEdit, onConsume, onDelete, onWaste;
   final FoodJournal journal;
 
   @override
   Widget build(BuildContext context) {
     final remaining = item.daysLeft;
-    final status = switch (remaining) {
-      null => null,
-      < 0 => 'Fecha vencida',
-      0 => 'Caduca hoy',
-      1 => 'Caduca mañana',
-      <= 3 => 'Caduca en $remaining días',
-      _ => 'Caduca el ${_dayKey(item.expiry!)}',
-    };
+    final status = item.bestBefore && item.expiry != null
+        ? 'Consumo preferente · ${_dayKey(item.expiry!)}'
+        : switch (remaining) {
+            null => null,
+            < 0 => 'Fecha vencida',
+            0 => 'Caduca hoy',
+            1 => 'Caduca mañana',
+            <= 3 => 'Caduca en $remaining días',
+            _ => 'Caduca el ${_dayKey(item.expiry!)}',
+          };
     return Card(
       margin: EdgeInsets.zero,
       color: _colors(context).surfaceContainerLow,
@@ -682,14 +863,29 @@ class _PantryTile extends StatelessWidget {
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              [
-                item.stock,
-                if (item.store.isNotEmpty)
-                  _retailStores[item.store] ?? item.store,
-                if (item.variant.isNotEmpty) item.variant,
-              ].join(' · '),
+            Wrap(
+              spacing: 4,
+              children: [
+                if (item.amount != null || item.detail.isEmpty)
+                  Text(item.stock),
+                Text('· ${item.location}'),
+              ],
             ),
+            if (item.store.isNotEmpty || item.variant.isNotEmpty)
+              Text(
+                [
+                  if (item.store.isNotEmpty)
+                    _retailStores[item.store] ?? item.store,
+                  if (item.variant.isNotEmpty) item.variant,
+                ].join(' · '),
+              ),
+            if (item.minimum != null &&
+                item.amount != null &&
+                item.amount! < item.minimum!)
+              Text(
+                'Stock bajo · mínimo ${_number(item.minimum!)} ${item.unit}',
+              ),
+            if (item.opened != null) Text('Abierto · ${_dayKey(item.opened!)}'),
             if (item.bought != null) Text('Compra · ${_dayKey(item.bought!)}'),
             if (item.review != null)
               Text('Revisión del lote · ${_dayKey(item.review!)} · estimado'),
@@ -706,11 +902,16 @@ class _PantryTile extends StatelessWidget {
               Text(
                 status,
                 style: TextStyle(
-                  color: remaining! <= 3 ? _colors(context).secondary : _colors(context).primary,
+                  color: remaining! <= 3
+                      ? _colors(context).secondary
+                      : _colors(context).primary,
                 ),
               ),
-            if (item.amount != null && item.detail.isNotEmpty)
-              Text(item.detail),
+            if (item.detail.isNotEmpty) Text(item.detail),
+            TextButton(
+              onPressed: onWaste,
+              child: const Text('Registrar desperdicio'),
+            ),
           ],
         ),
         trailing: Row(
@@ -734,7 +935,8 @@ class _PantryTile extends StatelessWidget {
 }
 
 class _PantryEditor extends StatefulWidget {
-  const _PantryEditor(this.item);
+  const _PantryEditor(this.item, this.spaces);
+  final Set<String> spaces;
   final PantryItem? item;
   @override
   State<_PantryEditor> createState() => _PantryEditorState();
@@ -742,6 +944,10 @@ class _PantryEditor extends StatefulWidget {
 
 class _PantryEditorState extends State<_PantryEditor> {
   final _form = GlobalKey<FormState>();
+  late String location = widget.item?.location ?? 'Despensa';
+  late bool bestBefore = widget.item?.bestBefore ?? false;
+  late DateTime? opened = widget.item?.opened;
+  late double? minimum = widget.item?.minimum;
   late String _name = widget.item?.name ?? '';
   late String _amount = widget.item?.amount == null
       ? ''
@@ -866,6 +1072,80 @@ class _PantryEditorState extends State<_PantryEditor> {
                   ),
               ],
             ),
+            DropdownButtonFormField<String>(
+              key: ValueKey(location),
+              initialValue: location,
+              decoration: const InputDecoration(labelText: 'Ubicación'),
+              items: [
+                for (final space in {...widget.spaces, location})
+                  DropdownMenuItem(value: space, child: Text(space)),
+                const DropdownMenuItem(
+                  value: '',
+                  child: Text('Crear espacio…'),
+                ),
+              ],
+              onChanged: (v) async {
+                if (v == null) return;
+                final space = v.isEmpty
+                    ? await _foodInput(
+                        context,
+                        title: 'Crear espacio',
+                        label: 'Nombre del espacio',
+                        initial: '',
+                        validator: _requiredText,
+                      )
+                    : v;
+                if (mounted && space != null && space.trim().isNotEmpty)
+                  setState(() => location = space.trim());
+              },
+            ),
+            TextFormField(
+              initialValue: minimum?.toString(),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(
+                labelText: 'Cantidad mínima en la unidad del lote',
+              ),
+              validator: (v) =>
+                  v == null ||
+                      v.trim().isEmpty ||
+                      ((_decimal(v) ?? -1).isFinite && (_decimal(v) ?? -1) >= 0)
+                  ? null
+                  : 'Introduce una cantidad válida',
+              onChanged: (v) => minimum = _decimal(v),
+            ),
+            DropdownButtonFormField<bool>(
+              initialValue: bestBefore,
+              decoration: const InputDecoration(
+                labelText: 'Tipo de fecha del envase',
+              ),
+              items: const [
+                DropdownMenuItem(value: false, child: Text('Caducidad')),
+                DropdownMenuItem(
+                  value: true,
+                  child: Text('Consumo preferente'),
+                ),
+              ],
+              onChanged: (v) => setState(() => bestBefore = v ?? false),
+            ),
+            OutlinedButton(
+              onPressed: () async {
+                final now = DateTime.now();
+                final date = await showDatePicker(
+                  context: context,
+                  initialDate: opened ?? now,
+                  firstDate: DateTime(now.year - 10),
+                  lastDate: now,
+                );
+                if (mounted && date != null) setState(() => opened = date);
+              },
+              child: Text(
+                opened == null
+                    ? 'Registrar apertura'
+                    : 'Abierto · ${_dayKey(opened!)}',
+              ),
+            ),
             DropdownButtonFormField<PantryGroup>(
               key: ValueKey(_group),
               initialValue: _group,
@@ -920,7 +1200,8 @@ class _PantryEditorState extends State<_PantryEditor> {
                         'kg',
                         'ml',
                         'L',
-                        'envases', 'raciones',
+                        'envases',
+                        'raciones',
                       ])
                         DropdownMenuItem(value: unit, child: Text(unit)),
                     ],
@@ -948,7 +1229,9 @@ class _PantryEditorState extends State<_PantryEditor> {
                   icon: const Icon(Icons.calendar_month_outlined),
                   label: Text(
                     _expiry == null
-                        ? 'Caducidad de la etiqueta'
+                        ? (bestBefore
+                              ? 'Fecha de consumo preferente'
+                              : 'Caducidad de la etiqueta')
                         : _dayKey(_expiry!),
                   ),
                 ),
@@ -986,6 +1269,10 @@ class _PantryEditorState extends State<_PantryEditor> {
             context,
             PantryItem(
               _name,
+              location: location,
+              opened: opened,
+              bestBefore: bestBefore,
+              minimum: minimum,
               detail: _note,
               store: _store,
               variant: _variant,

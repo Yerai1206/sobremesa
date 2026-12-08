@@ -30,7 +30,7 @@ Future<Map<String, dynamic>> _marketFetch(String id, {bool off = false}) async {
       ? Uri.base.resolve('/__sobremesa/${off ? 'barcode' : 'product'}/$id')
       : off
       ? Uri.https('world.openfoodfacts.org', '/api/v2/product/$id.json', {
-          'fields': 'code,nutriments,nutrition_data_per,last_modified_t',
+          'fields': 'code,nutriments,nutrition_data_per,last_modified_t,product_name,brands,image_front_small_url,ingredients_text_es,ingredients_text,allergens_tags',
         })
       : Uri.https('tienda.mercadona.es', '/api/products/$id/');
   final res = await http.get(url).timeout(const Duration(seconds: 3));
@@ -101,7 +101,7 @@ Future<Map<String, dynamic>> _checkProduct(Map<String, dynamic> old) async {
       'description',
       'format',
       'price',
-      'basisLabel',
+      'basisLabel', 'paidUnitCents', 'paidUnit', 'ingredients', 'allergens',
       'priceDate',
       'store',
       'brand',
@@ -140,9 +140,17 @@ Future<Map<String, dynamic>> _checkProduct(Map<String, dynamic> old) async {
     }
     if (!RegExp(r'^\d{8,14}$').hasMatch(barcode)) return result;
     final off = (await _marketFetch(barcode, off: true))['product'];
-    if (off is! Map || off['code'] != barcode || off['nutriments'] is! Map) {
+    if (off is! Map || off['code'] != barcode) {
       return result;
     }
+    result.addAll({
+      if (off['product_name'] is String && off['product_name'].trim().isNotEmpty) 'name':off['product_name'],
+      if (off['brands'] != null) 'brand':off['brands'],
+      if (off['image_front_small_url'] != null) 'image':off['image_front_small_url'],
+      'ingredients':off['ingredients_text_es'] ?? off['ingredients_text'],
+      'allergens':off['allergens_tags'],
+    });
+    if (off['nutriments'] is! Map) return result;
     final n = off['nutriments'] as Map;
     final values = [
       for (final key in [
