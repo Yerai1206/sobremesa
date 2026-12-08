@@ -46,6 +46,11 @@ void notifyFromBrowser(String title, String message) {
   }
 }
 
+@JS('sobremesaShopping') external JSPromise<JSAny?> _shopping(JSString snapshot, JSFunction handler);
+Future<void> showShoppingWorkspace(String snapshot, Future<String> Function(String) action) async {
+  await _shopping(snapshot.toJS, ((JSString message) => action(message.toDart).then((value)=>value.toJS).toJS).toJS).toDart;
+}
+
 @JS('sobremesaScanImage')
 external JSPromise<JSString?> _scanKitchenImage(JSString kind, JSBoolean camera);
 Future<String?> scanKitchenImage(String kind, bool camera) async =>

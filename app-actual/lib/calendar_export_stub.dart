@@ -1,5 +1,6 @@
 Future<String?> scanKitchenImage(String kind, bool camera) async => null;
 
+Future<void> showShoppingWorkspace(String snapshot, Future<String> Function(String) action) async {}
 void downloadCalendar(String contents) {}
 
 bool browserAlertsGranted() => false;

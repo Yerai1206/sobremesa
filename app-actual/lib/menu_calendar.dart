@@ -51,7 +51,8 @@ class _MenuDay {
 }
 
 class WeeklyPrepPage extends StatefulWidget {
-  const WeeklyPrepPage({
+  final VoidCallback? onShopping;
+  const WeeklyPrepPage({this.onShopping,
     super.key,
     this.active = true,
     required this.journal,
@@ -325,6 +326,8 @@ class _MenuCalendarState extends State<WeeklyPrepPage> {
 
   void generate(
     List<DateTime> dates, {
+    bool economical = false,
+    double? dailyAllowance,
     bool fillOnly = false,
     bool existingOnly = false,
   }) {
@@ -375,7 +378,7 @@ class _MenuCalendarState extends State<WeeklyPrepPage> {
           continue;
         final old = day.dishes[key];
         final share = [.22, .36, .12, .30][kind.index];
-        final limit = budget == null
+        final limit = dailyAllowance != null ? dailyAllowance * share / (people > 0 ? people : 1) : budget == null
             ? null
             : budget /
                   (profile['period'] == 'Mensual'
@@ -388,7 +391,7 @@ class _MenuCalendarState extends State<WeeklyPrepPage> {
           final names = ingredients[r.id]!,
               gs = groups[r.id]!,
               cost = costs[r.id];
-          return (hits[r.id] ?? 0) * 12 +
+          return (economical ? (cost ?? 15) * 12 : 0) + (hits[r.id] ?? 0) * 12 +
               (r.id == old ? 6 : 0) +
               (r.kcalPerServing - target).abs() / target * 4 +
               (limit == null
@@ -782,6 +785,7 @@ class _MenuCalendarState extends State<WeeklyPrepPage> {
               '${missing.length} ingredientes pendientes · $periodTitle',
             ),
             children: [
+              if(widget.onShopping!=null) TextButton.icon(onPressed:widget.onShopping, icon:const Icon(Icons.checklist), label:const Text('Preparar lista del menú')),
               if (missing.isEmpty)
                 const ListTile(title: Text('Nada pendiente para este periodo')),
               for (final k in missing)

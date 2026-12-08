@@ -538,13 +538,17 @@ class _PantryPageState extends State<PantryPage> {
     );
     if (!mounted || typed == null) return;
     final left = double.parse((current - _decimal(typed)!).toStringAsFixed(6));
+    final consumed = _decimal(typed)!;
+    final paid = item.product['paidUnitCents'];
+    final cost = paid is num && item.unit == item.product['paidUnit'] ? paid * consumed : null;
+    final event = <String,dynamic>{'type':'cookedCost','name':item.name,'amount':'${_number(consumed)} ${item.unit}','date':_dayKey(DateTime.now()),'cents':cost?.round()??0,'incomplete':cost==null};
     if (left <= 0) {
-      await _remove(item, '${item.name} marcado como consumido');
+      await _remove(item, '${item.name} marcado como consumido',event:event);
     } else {
       await _write([
         for (final other in _items)
           if (identical(other, item)) item.withAmount(left) else other,
-      ]);
+      ],event:event);
     }
   }
 

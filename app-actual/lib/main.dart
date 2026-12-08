@@ -28,6 +28,7 @@ part 'retail_live.dart';
 part 'retail_offers.dart';
 part 'planner_events.dart';
 part 'pantry.dart';
+part 'household_shopping.dart';
 part 'kitchen_inventory.dart';
 part 'mercadona_pantry.dart';
 part 'eating_plans.dart';
@@ -118,6 +119,8 @@ class _SobremesaShellState extends State<SobremesaShell> {
     ),
   );
 
+  Future<void> _openSavings(String tab) => _shoppingWorkspace(context, tab, _journal, _pantry.currentState, _menuCalendar.currentState);
+
   void _selectPage(int page) {
     Navigator.of(context).popUntil((route) => route.isFirst);
     setState(() {
@@ -174,6 +177,7 @@ class _SobremesaShellState extends State<SobremesaShell> {
     final suggested = suggestions.firstOrNull?.recipe;
     final pages = [
       HomePage(
+        onBudget: kIsWeb ? () => _openSavings('budget') : null,
         journal: _journal, stock: _stock, meals: [...?_planner.currentState?.meals, ...?_menuCalendar.currentState?.upcoming], selectPage: _selectPage, editProfile: _openKitchenQuiz,
         onPersonalize: _journal.kitchenProfile.isEmpty ? _openKitchenQuiz : null,
         boardRecipes: _journal.recipes.where((r) => _kitchenAllows(_journal.kitchenProfile, r)).toList(),
@@ -200,13 +204,13 @@ class _SobremesaShellState extends State<SobremesaShell> {
         openRecipe: _openRecipe,
       ),
       PlannerPage(key: _planner, journal: _journal, onChanged: () => setState(() {})),
-      WeeklyPrepPage(key: _menuCalendar, active: index == 4, journal: _journal, openRecipe: _openRecipe, stock: _stock, onChanged: () => setState(() {})),
+      WeeklyPrepPage(key: _menuCalendar, onShopping:kIsWeb ? () => _openSavings('menu') : null, active: index == 4, journal: _journal, openRecipe: _openRecipe, stock: _stock, onChanged: () => setState(() {})),
       ProfilePage(onPersonalize: _openKitchenQuiz,
         onDaily: _openDaily,
         journal: _journal,
         onAdvice: () => setState(() => index = 7),
       ),
-      _visitedMarket ? RetailPricesPage(journal: _journal, embedded: true) : const SizedBox.shrink(),
+      _visitedMarket ? RetailPricesPage(journal: _journal, embedded: true, onShopping: kIsWeb ? () => _openSavings('list') : null) : const SizedBox.shrink(),
       _AdvicePage(
         plan: _journal.eatingPlan,
         recipes: suggestions.map((suggestion) => suggestion.recipe).toList(),
@@ -364,13 +368,13 @@ class HomePage extends StatelessWidget {
   final List<MealPlan> meals;
   final ValueChanged<int> selectPage;
   final VoidCallback editProfile;
-  final VoidCallback? onPersonalize;
+  final VoidCallback? onPersonalize, onBudget;
   final String displayName;
   final List<Recipe> boardRecipes;
   final ValueChanged<Recipe> openBoardRecipe, onChef;
   const HomePage({
     super.key,
-    this.onPersonalize,
+    this.onPersonalize, this.onBudget,
     required this.journal, required this.stock, required this.meals, required this.selectPage, required this.editProfile,
     required this.boardRecipes,
     required this.openBoardRecipe, required this.onChef,

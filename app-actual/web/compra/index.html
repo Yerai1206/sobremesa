@@ -1,0 +1,24 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf6ed"><title>Listas y presupuesto · Sobremesa</title><link rel="stylesheet" href="compra.css"><script defer src="compra.js"></script><script defer src="hogar.js"></script></head><body>
+<header><button id="back" aria-label="Volver a Sobremesa">← Sobremesa</button><button id="share">Compartir con el hogar</button></header>
+<main><nav aria-label="Ahorro y compras"><button data-tab="list">Listas de compra</button><button data-tab="budget">Presupuesto</button></nav>
+<section id="list"><div class="heading"><h1>Compra semanal</h1><select id="lists" aria-label="Lista activa"></select></div>
+<div class="tools"><button id="create">Nueva lista</button><button id="template">Guardar habitual</button><button id="fromMenu">Desde el menú</button></div>
+<p id="progress"></p><progress id="bar" max="1" value="0" aria-label="Productos comprados"></progress><div id="rows"></div>
+<div class="tools"><button class="primary" id="add">Añadir producto</button><button id="request">Solicitar producto</button></div>
+<div class="metrics"><div>Total estimado<strong id="total"></strong></div><div>Productos pendientes<strong id="pending"></strong></div></div>
+<button class="primary" id="confirm">Confirmar compra</button><p id="offline"></p></section>
+<section id="budget" hidden><h1>Presupuesto del hogar</h1><form id="simulation" class="grid">
+<label>Periodo<select id="period"><option value="week">Semanal</option><option value="month">Mensual</option></select></label>
+<label>Presupuesto (€)<input id="limit" type="number" step=".01" min="0" max="9999999" required></label>
+<label>Personas<input id="people" type="number" min="1" max="99" required></label>
+<label>Dinero gastado (€)<input id="spent" type="number" min="0" step=".01" aria-describedby="spentHint"></label>
+<small id="spentHint">Modifica el gasto para simular. Registra las compras reales en el historial.</small>
+<button class="primary">Guardar presupuesto</button></form>
+<div id="figures" class="metrics"></div><p id="forecast"></p><div class="tools"><button id="expense">Registrar gasto real</button><button id="economy">Generar menú económico</button><button id="monthEnd">Modo fin de mes</button></div>
+<div id="meals"></div><h2>Gasto por mes</h2><div id="months"></div></section>
+<p role="status" id="status"></p></main>
+<dialog id="modal"><form id="editor"><h2 id="modalTitle"></h2><div id="fields"></div><div class="tools"><button value="save" class="primary">Guardar</button><button type="button" id="cancel">Cancelar</button></div></form></dialog>
+<dialog id="family"><h2>Compra en familia</h2><p>Para editar a la vez, abre esta página en ambos dispositivos. Compartiréis todas las listas, las compras y el presupuesto de estos dispositivos. Intercambiad los códigos por un canal privado y mantened ambas páginas abiertas.</p>
+<div class="tools"><button id="invite">Crear invitación</button><button id="join">Responder a invitación</button><button id="accept">Conectar respuesta</button></div>
+<label>Código recibido<textarea id="remote" rows="3"></textarea></label><label>Mi código<textarea id="local" readonly rows="3"></textarea></label><button id="copyCode">Copiar código</button><p id="connection" role="status"></p>
+<hr><button id="exportList">Copiar lista para enviar</button><button id="closeFamily">Cerrar</button></dialog></body></html>

@@ -378,7 +378,7 @@ class _HomeDashboardState extends State<_HomeDashboard> {
         budget == null
             ? 'Configura tu presupuesto'
             : '${_euros((budget * 100).round() - spent)} de ${_euros(budget * 100)} · ${monthly ? "mes" : "semana"}',
-        budget == null ? home.editProfile : () => editSpend(spendKey),
+        home.onBudget ?? (budget == null ? home.editProfile : () => editSpend(spendKey)),
       ),
       'diners': tile(
         Icons.people_outline,

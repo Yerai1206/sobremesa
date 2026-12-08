@@ -396,7 +396,7 @@ class _KitchenActionsState extends State<_KitchenActions> {
           ListTile(
             title: Text(entry['name']),
             subtitle: Text(
-              "${entry['type'] == 'waste' ? 'Desperdicio' : 'Consumo'} · ${entry['amount']} · ${entry['date']}",
+              "${entry['type'] == 'waste' ? 'Desperdicio' : entry['type']=='cookedCost' ? 'Cocinado' : 'Consumo'} · ${entry['amount']} · ${entry['date']}",
             ),
           ),
         );

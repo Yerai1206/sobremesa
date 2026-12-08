@@ -105,11 +105,12 @@ class RetailPricesPage extends StatefulWidget {
   const RetailPricesPage({
     super.key,
     required this.journal,
-    this.embedded = false,
+    this.embedded = false, this.onShopping,
     this.showRecommendations = false,
   });
   final FoodJournal journal;
   final bool embedded;
+  final VoidCallback? onShopping;
   final bool showRecommendations;
 
   @override
@@ -333,13 +334,13 @@ class _RetailPricesPageState extends State<RetailPricesPage> {
                 ),
             ],
           ),
-          body: SafeArea(
+          body: Column(children:[if(widget.onShopping!=null) ListTile(leading:const Icon(Icons.checklist), title:const Text('Listas y presupuesto'), trailing:const Icon(Icons.chevron_right), onTap:widget.onShopping), Expanded(child: SafeArea(
             child: _body(
               context,
               wide: wide,
               narrow: viewport.maxWidth < 480,
             ),
-          ),
+          ))]),
         );
       },
     ),
