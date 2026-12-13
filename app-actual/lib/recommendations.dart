@@ -31,7 +31,7 @@ List<_Suggestion> _suggestions(
   final remaining = target == null ? null : target - journal.consumedOn(now);
   final results = [
     for (final recipe in journal.recipes)
-      if (_kitchenAllows(journal.kitchenProfile,recipe) && !recipe.ingredients.any(
+      if (journal.allowsForProfile(recipe) && _kitchenAllows(journal.kitchenProfile,recipe) && !recipe.ingredients.any(
         (item) => journal.excluded.any((term) => _matchesName(item.name, term)),
       ))
         _Suggestion(recipe, pantry),
@@ -107,7 +107,7 @@ class _EatNowState extends State<EatNowPage> {
     if (goal != 'Para mí') {
       suggestions.sort((a, b) {
         final order = switch (goal) {
-          'Más ligero' => a.recipe.kcalPerServing.compareTo(b.recipe.kcalPerServing),
+          'Más ligero' when journal.counting => a.recipe.kcalPerServing.compareTo(b.recipe.kcalPerServing),
           'Cocinar rápido' => (a.recipe.minutes ?? 99999).compareTo(b.recipe.minutes ?? 99999),
           _ => b.coverage.compareTo(a.coverage),
         };
@@ -208,7 +208,7 @@ class _EatNowState extends State<EatNowPage> {
                         final columns = constraints.maxWidth >= 760 ? 4 : constraints.maxWidth >= 340 ? 2 : 1;
                         final width = (constraints.maxWidth - 16 * (columns - 1)) / columns;
                         return Wrap(spacing: 16, runSpacing: 16, children: [
-                          for (final option in ['Para mí', 'Aprovechar despensa', 'Más ligero', 'Cocinar rápido'])
+                          for (final option in ['Para mí', 'Aprovechar despensa', if(journal.counting) 'Más ligero', 'Cocinar rápido'])
                             SizedBox(width: width, child: ChoiceChip(
                               label: SizedBox(width: double.infinity, child: Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 10),
@@ -280,7 +280,7 @@ class _EatNowState extends State<EatNowPage> {
                       suggestion.recipe,
                       onTap: () => openRecipe(suggestion.recipe),
                       detail: [
-                        '${suggestion.recipe.kind.label} · ${suggestion.recipe.kcalPerServing.round()} kcal por ración',
+                        !journal.counting?suggestion.recipe.kind.label:'${suggestion.recipe.kind.label} · ${suggestion.recipe.kcalPerServing.round()} kcal por ración',
                         if (suggestion.recipe.ingredients.any(
                           (i) => widget.useSoon.any(
                             (n) =>
@@ -343,7 +343,7 @@ class _EatNowState extends State<EatNowPage> {
                     else
                       _RecipeGrid(children: [
                         for (final recipe in recipes)
-                          _RecipeOption(recipe, onTap: () => openRecipe(recipe)),
+                          _RecipeOption(recipe, detail:journal.counting?null:recipe.kind.label,onTap: () => openRecipe(recipe)),
                       ]),
                 ],
               ),

@@ -166,7 +166,16 @@ String _dayKey(DateTime day) =>
     '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
 
 class Intake {
-  const Intake(this.name, this.kcal, this.day, {this.planId});
+  const Intake(
+    this.name,
+    this.kcal,
+    this.day, {
+    this.planId,
+    this.person = '',
+    this.macros = const [],
+  });
+  final String person;
+  final List<double?> macros;
   final String name;
   final double kcal;
   final String day;
@@ -177,6 +186,8 @@ class Intake {
     'kcal': kcal,
     'day': day,
     'planId': planId,
+    'person': person,
+    'macros': macros,
   };
 
   factory Intake.fromJson(Map<String, dynamic> json) => Intake(
@@ -184,6 +195,8 @@ class Intake {
     (json['kcal'] as num).toDouble(),
     json['day'] as String,
     planId: json['planId'] as String?,
+    person: json['person'] ?? '',
+    macros: [for (final v in json['macros'] ?? []) (v as num?)?.toDouble()],
   );
 }
 
@@ -199,11 +212,29 @@ class FoodJournal extends ChangeNotifier {
   List<String> excluded = const [];
   List<String> favorites = const [];
   Map<String, String> kitchenProfile = const {};
-  Future<void> finishKitchenProfile(Map<String, String> answers) => _save((data) {
+  Future<void> finishKitchenProfile(Map<String, String> answers) => _save((
+    data,
+  ) {
     data['kitchenProfile'] = answers;
-    if ((answers['name'] ?? '').isNotEmpty) data['displayName'] = answers['name'];
-    if (answers.containsKey('shops')) data['stores'] = _retailStores.keys.where((id) => _picks(answers, 'shops').contains(_retailStores[id])).toList();
+    if ((answers['name'] ?? '').isNotEmpty)
+      data['displayName'] = answers['name'];
+    if (answers.containsKey('shops'))
+      data['stores'] = _retailStores.keys
+          .where((id) => _picks(answers, 'shops').contains(_retailStores[id]))
+          .toList();
   });
+  Map<String, dynamic> profiles = {};
+  bool allowsForProfile(Recipe recipe, [String id = 'self']) {
+    final p = profiles[id];
+    if (p == null) return true;
+    return _kitchenAllows({
+      'allergy': (p['allergies'] ?? []).join(' · '),
+      'otherAllergy': p['other'] ?? '',
+      'dislike': p['dislike'] ?? '',
+    }, recipe);
+  }
+
+  bool get counting => profiles['self']?['count'] != false;
   int? target;
   bool ready = false;
   bool readFailed = false;
@@ -278,6 +309,7 @@ class FoodJournal extends ChangeNotifier {
       final raw = preferences.getString(_key);
       if (raw != null) {
         final json = jsonDecode(raw) as Map<String, dynamic>;
+        profiles = Map<String, dynamic>.from(json['profiles'] ?? {});
         final savedRecipes = (json['recipes'] as List)
             .cast<Map<String, dynamic>>()
             .map(Recipe.fromJson)
@@ -287,7 +319,8 @@ class FoodJournal extends ChangeNotifier {
             .map(Intake.fromJson)
             .toList();
         final savedExcluded = (json['excluded'] as List).cast<String>();
-        kitchenProfile = (json['kitchenProfile'] as Map? ?? {}).cast<String, String>();
+        kitchenProfile = (json['kitchenProfile'] as Map? ?? {})
+            .cast<String, String>();
         favorites = (json['favorites'] as List? ?? const []).cast<String>();
         final savedPrices = (json['prices'] as List? ?? const [])
             .cast<Map<String, dynamic>>()
@@ -335,15 +368,28 @@ class FoodJournal extends ChangeNotifier {
         prices = savedPrices;
         recipes = [
           for (final r in savedRecipes)
-            if (r.id == 'macarrones-fit' && r.steps == 'Cuece los macarrones al dente y reserva un vaso del agua. Dora el pavo con aceite, separándolo hasta que esté cocido. Añade ajo picado, tomate y orégano y cocina cinco minutos. Incorpora la pasta y un chorrito del agua. Remueve y sirve con parmesano.')
-              Recipe(id: r.id, name: r.name, servings: r.servings, kind: r.kind, ingredients: r.ingredients, steps: _moreRecipes.firstWhere((item) => item.id == r.id).steps, minutes: r.minutes, difficulty: r.difficulty, tags: {...r.tags, 'Pérdida de peso'}.toList())
-            else r,
+            if (r.id == 'macarrones-fit' &&
+                r.steps ==
+                    'Cuece los macarrones al dente y reserva un vaso del agua. Dora el pavo con aceite, separándolo hasta que esté cocido. Añade ajo picado, tomate y orégano y cocina cinco minutos. Incorpora la pasta y un chorrito del agua. Remueve y sirve con parmesano.')
+              Recipe(
+                id: r.id,
+                name: r.name,
+                servings: r.servings,
+                kind: r.kind,
+                ingredients: r.ingredients,
+                steps: _moreRecipes.firstWhere((item) => item.id == r.id).steps,
+                minutes: r.minutes,
+                difficulty: r.difficulty,
+                tags: {...r.tags, 'Pérdida de peso'}.toList(),
+              )
+            else
+              r,
           for (final r in _moreRecipes)
             if (!savedRecipes.any((existing) => existing.id == r.id)) r,
         ];
         entries = savedEntries;
         excluded = savedExcluded;
-        target = savedTarget;
+        target = counting ? savedTarget : null;
       }
       _preferences = preferences;
       readFailed = false;
@@ -362,8 +408,9 @@ class FoodJournal extends ChangeNotifier {
     return null;
   }
 
-  Iterable<Intake> entriesOn(DateTime day) =>
-      entries.where((entry) => entry.day == _dayKey(day));
+  Iterable<Intake> entriesOn(DateTime day) => entries.where(
+    (entry) => entry.person.isEmpty && entry.day == _dayKey(day),
+  );
 
   double consumedOn(DateTime day) =>
       entriesOn(day).fold(0.0, (total, entry) => total + entry.kcal);
@@ -375,6 +422,7 @@ class FoodJournal extends ChangeNotifier {
       final preferences = _preferences;
       if (preferences == null) throw StateError('Almacenamiento no disponible');
       final data = <String, Object?>{
+        'profiles': profiles,
         'recipes': recipes,
         'entries': entries,
         'prices': prices,
@@ -398,8 +446,16 @@ class FoodJournal extends ChangeNotifier {
         'nutritionLabels': _labels,
       };
       update(data);
+      final nextProfiles = data['profiles'] as Map<String, dynamic>;
+      if (nextProfiles['self']?['count'] == false) {
+        data['target'] = null;
+        data['baseEnergy'] = null;
+        data['allowLoss'] = false;
+        data['eatingPlan'] = EatingPlan.balanced.name;
+      }
       final saved = await preferences.setString(_key, jsonEncode(data));
       if (!saved) throw StateError('No se guardaron los datos');
+      profiles = nextProfiles;
       recipes = data['recipes'] as List<Recipe>;
       entries = data['entries'] as List<Intake>;
       prices = data['prices'] as List<StorePrice>;
@@ -442,7 +498,12 @@ class FoodJournal extends ChangeNotifier {
         : [...favorites, id];
   });
 
-  Future<void> _addRetailProduct(_RetailProduct product, {RetailOffer? offer, String? store, double? quantity}) => _save((data) {
+  Future<void> _addRetailProduct(
+    _RetailProduct product, {
+    RetailOffer? offer,
+    String? store,
+    double? quantity,
+  }) => _save((data) {
     if (offer != null && store != null) {
       final key = '$store/${product.id}';
       final saved = retailOffers[key];
@@ -454,7 +515,10 @@ class FoodJournal extends ChangeNotifier {
       ..._customRetailProducts,
       product.id: product,
     };
-    data['retailBasket'] = {...retailBasket, product.id: quantity ?? (retailBasket[product.id] ?? 0) + 1.0};
+    data['retailBasket'] = {
+      ...retailBasket,
+      product.id: quantity ?? (retailBasket[product.id] ?? 0) + 1.0,
+    };
   });
 
   Future<void> setRetailOffer(String key, RetailOffer? offer) => _save((data) {
@@ -536,7 +600,20 @@ class FoodJournal extends ChangeNotifier {
   Future<void> addIntake(Intake entry) => _save((data) {
     final planId = entry.planId;
     if (planId == null || !hasLoggedPlan(planId)) {
-      data['entries'] = [...entries, entry];
+      data['entries'] = [
+        ...entries,
+        (entry.person.isEmpty
+                ? counting
+                : profiles[entry.person]?['count'] == true)
+            ? entry
+            : Intake(
+                entry.name,
+                0,
+                entry.day,
+                planId: entry.planId,
+                person: entry.person,
+              ),
+      ];
     }
   });
 

@@ -407,7 +407,7 @@ class _HomeDashboardState extends State<_HomeDashboard> {
             : '$basket ${basket == 1 ? "producto pendiente" : "productos pendientes"}',
         () => home.selectPage(6),
       ),
-      'nutrition': tile(
+      if(home.journal.counting) 'nutrition': tile(
         Icons.pie_chart_outline,
         'Calorías de hoy',
         '${home.consumed.round()} kcal hoy${home.target == null ? "" : " · Objetivo ${home.target} kcal"}',

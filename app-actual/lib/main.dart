@@ -21,6 +21,7 @@ part 'chef.dart';
 part 'recipe_collection.dart';
 part 'imported_recipes.dart';
 part 'daily_energy.dart';
+part 'smart_balance.dart';
 part 'recommendations.dart';
 part 'grocery_comparison.dart';
 part 'retail_prices.dart';
@@ -142,9 +143,10 @@ class _SobremesaShellState extends State<SobremesaShell> {
     ),
   );
 
-  void _openDaily() => Navigator.of(context).push(
+  void _openBalance() => Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>_SmartBalance(_journal,_pantry.currentState,_menuCalendar.currentState)));
+  void _openDaily() { if(!_journal.counting){_openBalance();return;} Navigator.of(context).push(
     MaterialPageRoute<void>(builder: (_) => DailyEnergyPage(journal: _journal)),
-  );
+  );}
 
   @override
   Widget build(BuildContext context) {
@@ -180,7 +182,7 @@ class _SobremesaShellState extends State<SobremesaShell> {
         onBudget: kIsWeb ? () => _openSavings('budget') : null,
         journal: _journal, stock: _stock, meals: [...?_planner.currentState?.meals, ...?_menuCalendar.currentState?.upcoming], selectPage: _selectPage, editProfile: _openKitchenQuiz,
         onPersonalize: _journal.kitchenProfile.isEmpty ? _openKitchenQuiz : null,
-        boardRecipes: _journal.recipes.where((r) => _kitchenAllows(_journal.kitchenProfile, r)).toList(),
+        boardRecipes: _journal.recipes.where((r) => _journal.allowsForProfile(r) && _kitchenAllows(_journal.kitchenProfile, r)).toList(),
         openBoardRecipe: _openRecipe, onChef: (r) => _openChef(r,r.servings),
         displayName: _journal.displayName,
         consumed: _journal.consumedOn(DateTime.now()),
@@ -190,7 +192,7 @@ class _SobremesaShellState extends State<SobremesaShell> {
         onRecipe: suggested == null ? null : () => _openRecipe(suggested),
         onDaily: _openDaily,
         onCompare: _openComparison,
-        onQuiz: () => _openGoalQuiz(context, _journal),
+        onQuiz: _journal.counting ? () => _openGoalQuiz(context, _journal) : _openBalance,
       ),
       PantryPage(
         key: _pantry, onCook: () => _selectPage(2),
@@ -205,13 +207,13 @@ class _SobremesaShellState extends State<SobremesaShell> {
       ),
       PlannerPage(key: _planner, journal: _journal, onChanged: () => setState(() {})),
       WeeklyPrepPage(key: _menuCalendar, onShopping:kIsWeb ? () => _openSavings('menu') : null, active: index == 4, journal: _journal, openRecipe: _openRecipe, stock: _stock, onChanged: () => setState(() {})),
-      ProfilePage(onPersonalize: _openKitchenQuiz,
+      ProfilePage(onBalance:_openBalance,onPersonalize: _openKitchenQuiz,
         onDaily: _openDaily,
         journal: _journal,
         onAdvice: () => setState(() => index = 7),
       ),
       _visitedMarket ? RetailPricesPage(journal: _journal, embedded: true, onShopping: kIsWeb ? () => _openSavings('list') : null) : const SizedBox.shrink(),
-      _AdvicePage(
+      _AdvicePage(counting:_journal.counting,
         plan: _journal.eatingPlan,
         recipes: suggestions.map((suggestion) => suggestion.recipe).toList(),
         onRecipe: _openRecipe,
@@ -407,7 +409,7 @@ class HomePage extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
         child: Wrap(spacing: 10, runSpacing: 8, children: [
           OutlinedButton.icon(onPressed: onCompare, icon: const _TableIcon('super'), label: const Text('Comparar supermercados')),
-          TextButton.icon(onPressed: onQuiz, icon: const Icon(Icons.tune, size: 18), label: Text(target == null ? 'Descubrir mi objetivo' : 'Revisar mi objetivo')),
+          if(journal.counting) TextButton.icon(onPressed: onQuiz, icon: const Icon(Icons.tune, size: 18), label: Text(target == null ? 'Descubrir mi objetivo' : 'Revisar mi objetivo')),
         ]),
       ),
     ]), board:       Padding(
@@ -935,7 +937,8 @@ class _PlanTile extends StatelessWidget {
 }
 
 class _AdvicePage extends StatelessWidget {
-  const _AdvicePage({
+  final bool counting;
+  const _AdvicePage({required this.counting,
     required this.plan,
     required this.recipes,
     required this.onRecipe,
@@ -1102,7 +1105,7 @@ class _AdvicePage extends StatelessWidget {
                       ListTile(
                         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                         title: Text(recipe.name),
-                        subtitle: Text('${recipe.kind.label} · ≈ ${recipe.kcalPerServing.round()} kcal por ración\n$why'),
+                        subtitle: Text(!counting?why:'${recipe.kind.label} · ≈ ${recipe.kcalPerServing.round()} kcal por ración\n$why'),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => onRecipe(recipe),
                       ),
@@ -1173,7 +1176,8 @@ class _AdvicePage extends StatelessWidget {
 }
 
 class ProfilePage extends StatelessWidget {
-  const ProfilePage({super.key, required this.onDaily, required this.journal, this.onAdvice, this.onPersonalize});
+  final VoidCallback? onBalance;
+  const ProfilePage({super.key, this.onBalance, required this.onDaily, required this.journal, this.onAdvice, this.onPersonalize});
   final FoodJournal journal;
   final VoidCallback onDaily;
   final VoidCallback? onAdvice, onPersonalize;
@@ -1183,6 +1187,7 @@ class ProfilePage extends StatelessWidget {
     children: [
       const PageHeader(title: 'Mi perfil', subtitle: 'Tu espacio en Sobremesa', action: _AppearanceMenu()),
 
+      if(onBalance!=null) _ProfileRow(Icons.balance,'SmartBalance','Perfil nutricional y reparto familiar',onTap:onBalance),
       const _ReadingPreference(),
       if (onAdvice != null)
         Padding(
@@ -1391,14 +1396,16 @@ class ProfilePage extends StatelessWidget {
           ),
         ),
       ),
-      ...[
+      if(journal.counting) ...[
         _ProfileRow(
           Icons.flag_outlined,
           'Mis objetivos',
           'Configura tu equilibrio diario',
           onTap: onDaily,
         ),
+      ],
       if (onPersonalize != null) ListTile(leading: const _TableIcon('menu'), title: const Text('Mi cuestionario de cocina'), trailing: const Icon(Icons.chevron_right), onTap: onPersonalize),
+      if(journal.counting)...[
         _ProfileRow(
           Icons.explore_outlined,
           journal.eatingPlan.label,
@@ -1407,11 +1414,13 @@ class ProfilePage extends StatelessWidget {
               : journal.habit,
           onTap: () => _openGoalQuiz(context, journal),
         ),
+      ],
         if (journal.stores.isNotEmpty)
           Padding(
             padding: const EdgeInsets.all(20),
             child: _StoreMaps(journal.stores, journal.area),
           ),
+      if(journal.counting)...[
         _ProfileRow(
           Icons.restaurant_outlined,
           'Mi registro de hoy',

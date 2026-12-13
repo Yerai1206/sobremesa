@@ -102,7 +102,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
               Ingredient(
                 fields.name.text.trim(),
                 _decimal(fields.grams.text)!,
-                _decimal(fields.energy.text)!,
+                _decimal(fields.energy.text)??0,
               ),
           ],
           steps: _steps.text.trim(),
@@ -217,7 +217,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
                     'Ingredientes',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
-                  const Text(
+                  if(widget.journal.counting) const Text(
                     'Usa los gramos y las kcal por 100 g del mismo producto.',
                   ),
                   for (final fields in _ingredients)
@@ -274,7 +274,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
                                   ),
                                 ),
                                 const SizedBox(width: 12),
-                                Expanded(
+                                if(widget.journal.counting) Expanded(
                                   child: TextFormField(
                                     controller: fields.energy,
                                     keyboardType:
@@ -322,7 +322,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (validTotal)
+              if (validTotal && widget.journal.counting)
                 Text(
                   '${total.round()} kcal en total · ${(total / servings).round()} kcal por ración',
                 ),
@@ -469,7 +469,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
                 Text(
-                  '${recipe.kind.label} · ${recipe.servings} raciones · ${recipe.kcalPerServing.round()} kcal por ración',
+                  !widget.journal.counting?'${recipe.kind.label} · ${recipe.servings} raciones':'${recipe.kind.label} · ${recipe.servings} raciones · ${recipe.kcalPerServing.round()} kcal por ración',
                 ),
                 Wrap(
                   spacing: 8,
@@ -495,7 +495,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                     IconButton.filledTonal(tooltip: 'Añadir una ración', onPressed: portions < 24 ? () => setState(() => _servings = portions + 1) : null, icon: const Icon(Icons.add)),
                   ]),
                   const SizedBox(height: 12),
-                  Text('${recipe.kcal.round()} kcal en total · ${recipe.kcalPerServing.round()} kcal por ración', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  if(widget.journal.counting) Text('${recipe.kcal.round()} kcal en total · ${recipe.kcalPerServing.round()} kcal por ración', style: const TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 6),
                   Text('Las cantidades de la lista se ajustan a las raciones. Las cantidades indicadas en los pasos corresponden a la receta original. La energía es aproximada y puede variar según los productos y la preparación.', style: TextStyle(color: _colors(context).onSurfaceVariant, height: 1.4)),
                 ])),
@@ -513,7 +513,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                     }),
                     contentPadding: EdgeInsets.zero,
                     title: Text(item.name),
-                    subtitle: Text('${_number(item.grams)} g · ${item.kcal.round()} kcal en esta cantidad'),
+                    subtitle: Text(!widget.journal.counting?'${_number(item.grams)} g':'${_number(item.grams)} g · ${item.kcal.round()} kcal en esta cantidad'),
                     secondary: _IngredientPicture(item.name),
                   ),
                   if (original.id == 'macarrones-fit' && (item.name == 'Pavo picado' || item.name == 'Pechuga de pollo'))

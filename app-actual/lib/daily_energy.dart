@@ -78,7 +78,7 @@ class DailyEnergyPage extends StatelessWidget {
                   label: const Text('Descubrir mi objetivo'),
                 )),
                 _PlanPicker(journal),
-                if (target != null) _MacroTargets(target),
+                if (target != null && !journal.profiles.containsKey('self')) _MacroTargets(target),
                 const SizedBox(height: 24),
                 Text(
                   'Comidas registradas',
@@ -210,7 +210,7 @@ Future<void> _recordRecipe(
   );
   if (saved && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Comida registrada en las calorías de hoy')),
+      SnackBar(content: Text(journal.counting?'Comida registrada en las calorías de hoy':'Comida registrada')),
     );
   }
 }

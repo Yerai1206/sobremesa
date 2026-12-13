@@ -90,6 +90,7 @@ class _MenuCalendarState extends State<WeeklyPrepPage> {
   String get settingsSignature => jsonEncode([
     profile,
     widget.journal.excluded,
+    widget.journal.profiles['self']?['allergies'],widget.journal.profiles['self']?['other'],widget.journal.profiles['self']?['dislike'],
     widget.journal.target,
     widget.journal.eatingPlan.name,
     widget.journal.members,
@@ -243,7 +244,7 @@ class _MenuCalendarState extends State<WeeklyPrepPage> {
   void indexRecipes() {
     recipes = {
       for (final r in widget.journal.recipes)
-        if (_fitsKitchenMenu(profile, r) &&
+        if (widget.journal.allowsForProfile(r) && _fitsKitchenMenu(profile, r) &&
             !r.ingredients.any(
               (i) =>
                   widget.journal.excluded.any((x) => _matchesName(i.name, x)),
@@ -393,7 +394,7 @@ class _MenuCalendarState extends State<WeeklyPrepPage> {
               cost = costs[r.id];
           return (economical ? (cost ?? 15) * 12 : 0) + (hits[r.id] ?? 0) * 12 +
               (r.id == old ? 6 : 0) +
-              (r.kcalPerServing - target).abs() / target * 4 +
+              (widget.journal.counting ? (r.kcalPerServing - target).abs() / target * 4 : 0) +
               (limit == null
                   ? 0
                   : cost == null
@@ -629,7 +630,7 @@ class _MenuCalendarState extends State<WeeklyPrepPage> {
                       ))
                         ListTile(
                           title: Text(r.name),
-                          subtitle: Text(
+                          subtitle: !widget.journal.counting?null:Text(
                             '${r.kcalPerServing.round()} kcal por persona',
                           ),
                           onTap: () => Navigator.pop(ctx, r.id),

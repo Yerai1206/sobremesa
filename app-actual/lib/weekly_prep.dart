@@ -1,7 +1,7 @@
 part of 'main.dart';
 
 List<Recipe> _weeklyChoices(FoodJournal journal, Map<String,String> profile) => journal.recipes.where((r) =>
-      (r.kind == MealKind.comida || r.kind == MealKind.cena) && _fitsKitchenMenu(profile,r) &&
+      (r.kind == MealKind.comida || r.kind == MealKind.cena) && journal.allowsForProfile(r) && _fitsKitchenMenu(profile,r) &&
       !r.ingredients.any((i) => journal.excluded.any((e) => _matchesName(i.name, e)))).toList();
 
 List<String> _proposeWeek(FoodJournal journal, Map<String,String> profile) {
@@ -25,6 +25,7 @@ List<String> _proposeWeek(FoodJournal journal, Map<String,String> profile) {
           if (repeats != 0) return repeats;
           final preference = _mealPreference(profile,b).compareTo(_mealPreference(profile,a));
           if (preference != 0) return preference;
+          if(!journal.counting) return a.name.compareTo(b.name);
           return (a.kcalPerServing - calories).abs().compareTo((b.kcalPerServing - calories).abs());
         });
         result.add(pool.first.id);

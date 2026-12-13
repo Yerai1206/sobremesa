@@ -306,6 +306,7 @@ class _KitchenActionsState extends State<_KitchenActions> {
             item.name,
             (_decimal(amount)! * p['values'][0] / 100).toDouble(),
             _dayKey(DateTime.now()),
+            macros:[for(int i=1;i<=3;i++) if(p['values'].length>i && p['values'][i] is num) (_decimal(amount)!*p['values'][i]/100).toDouble() else null],
           ),
         );
         if (mounted) notice('Consumo registrado en el diario');
