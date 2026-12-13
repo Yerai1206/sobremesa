@@ -84,6 +84,8 @@ Map<String, dynamic> _shoppingSnapshot(
     'menuStart': _dayKey(menu.period.first),
     'menuEnd': _dayKey(menu.period.last),
     'ledger': pantry.ledger,
+    'manualPrices': journal.prices.map((p) => p.toJson()).toList(),
+    'preferredStores': [for (final id in journal.stores) _retailStores[id] ?? id],
     'manual': {
       for (final k in prefs.getKeys().where(
         (k) => k.startsWith('sobremesa.home.spent.'),

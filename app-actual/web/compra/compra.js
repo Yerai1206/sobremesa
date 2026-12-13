@@ -11,13 +11,13 @@ const prefix='sobremesa.compra.v1:';
 const device=shopStorage.getItem('sobremesa.compra.device')||crypto.randomUUID();
 shopStorage.setItem('sobremesa.compra.device',device);
 const records=new Map();
-let clock=0, active=shopStorage.getItem('sobremesa.compra.selected')||'weekly', tab='list', busy=false;
+let clock=0, active=shopStorage.getItem('sobremesa.compra.selected')||'weekly', tab=new URLSearchParams(location.search).has('comparador')?'compare':'list', busy=false;
 let snapshot=JSON.parse(shopStorage.getItem('sobremesa.compra.context')||'{}');
 const calls=new Map();
 const writer=crypto.randomUUID();
 const key=(kind,id)=>kind+':'+id;
 function validRecord(r){
-  return r && ['list','row','budget','sale','stats'].includes(r.kind) && typeof r.id==='string' && r.id.length<=250 &&
+  return r && ['list','row','budget','sale','stats','quote','markets'].includes(r.kind) && typeof r.id==='string' && r.id.length<=250 &&
     Number.isSafeInteger(r.rev) && r.rev>=0 && typeof r.author==='string' && r.value && typeof r.value==='object';
 }
 function merge(r,persist=true){
@@ -220,6 +220,9 @@ function render(){
   $('list').hidden=tab!=='list';$('budget').hidden=tab!=='budget';
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',String(tab===b.dataset.tab)));
   renderList();renderBudget();
+  $('compare').hidden=tab!=='compare';
+  if(tab==='compare')renderComparison();
+  $('exampleLink').href=tab==='compare'?'?ejemplo&comparador':'?ejemplo';
 }
 let flushing=false,flushAgain=false;
 async function flush(){
@@ -240,6 +243,7 @@ async function checkout(expense=false){
   if(busy)return;const checked=expense?[]:rows().filter(r=>r.value.checked);
   if(!expense&&!checked.length)return;
   const fields=[{id:'store',label:expense?'Concepto del gasto':'Tienda',value:expense?'':'Compra semanal'},{id:'date',label:'Fecha',type:'date',value:today()}];
+  if(!expense)fields.push({id:'travel',label:'Desplazamiento real de esta compra (€)',type:'number',step:'.01',value:0});
   if(expense)fields.push({id:'amount',label:'Gasto real (€)',type:'number',step:'.01'});
   else for(const [i,r] of checked.entries())fields.push({id:'p'+i,label:r.value.name+' · importe pagado (€)',type:'number',step:'.01',value:r.value.cents==null?'':r.value.cents/100});
   const data=await edit(expense?'Registrar gasto real':'Confirmar productos comprados',fields,'Confirmar');
@@ -250,7 +254,8 @@ async function checkout(expense=false){
   const id=expense?crypto.randomUUID():checked.map(r=>r.id).sort().join('/');
   const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id));
   const saleId=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
-  put('sale',saleId,{store:data.store,date:data.date,rows:paid,items:checked.map(r=>r.id),cents:paid.reduce((s,r)=>s+r.cents,0)});
+  const reference=expense?null:savingsReference(checked,data.date);
+  put('sale',saleId,{reference,travel:Math.round(Number(data.travel||0)*100),store:data.store,date:data.date,rows:paid,items:checked.map(r=>r.id),cents:paid.reduce((s,r)=>s+r.cents,0)});
   busy=true;render();
   try{await flush();say(embedded?'Compra y gasto registrados.':'Compra guardada. Abre Sobremesa para incorporar los lotes a la despensa.');}finally{busy=false;render();}
 }
@@ -275,6 +280,7 @@ on('economy',async()=>{const ok=await edit('Generar menú económico',[{id:'peri
 on('back',()=>embedded?parent.postMessage({type:'shopping-close'},location.origin):location.assign('../'));
 on('share',()=>$('family').showModal());on('closeFamily',()=>$('family').close());
 on('exportList',async()=>{await navigator.clipboard.writeText([get('list',active).name,...rows().map(r=>(r.value.checked?'☑ ':'☐ ')+r.value.name+' · '+number(r.value.quantity)+' '+r.value.unit),'Total estimado: '+totalLabel(rows())].join('\n'));$('connection').textContent='Lista copiada.';});
+on('chooseStores',configureMarkets);on('newQuote',recordMarketPrice);
 if(example){
   const products=[
     ['Tomates',500,'g',150,'Frutas y verduras'],
