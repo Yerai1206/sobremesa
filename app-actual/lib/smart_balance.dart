@@ -121,6 +121,7 @@ class _NutritionEditorState extends State<_NutritionEditor> {
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
                 children: [
                   const Text(
                     'Datos opcionales. Puedes organizar tus comidas y repartirlas sin contar calorías.',
@@ -287,8 +288,8 @@ class _BalanceState extends State<_SmartBalance> {
   final absent = <String>{};
   final sizes = <String, String>{};
   final manual = <String, int>{};
-  int cooked = 1200, reserve = 0;
-  final weight = TextEditingController(text: '1200'),
+  int cooked = 0, reserve = 0;
+  final weight = TextEditingController(),
       left = TextEditingController(text: '0');
   @override
   void dispose() {
@@ -724,6 +725,12 @@ class _BalanceState extends State<_SmartBalance> {
                               ? 'Familiar'
                               : 'Individual'),
                       onSelected: (_) => setState(() {
+                        if (demo && mode != 'Ejemplo') {
+                          weight.clear();
+                          cooked = 0;
+                          reserve = 0;
+                          left.text = '0';
+                        }
                         demo = mode == 'Ejemplo';
                         family = mode != 'Individual';
                         manual.clear();
@@ -854,6 +861,7 @@ class _BalanceState extends State<_SmartBalance> {
               if (r != null) ...[
                 const SizedBox(height: 16),
                 Text('Reparto · ${guests.length} comensales', style: title),
+                const SizedBox(height: 18),
                 TextField(
                   controller: weight,
                   decoration: const InputDecoration(
@@ -863,6 +871,7 @@ class _BalanceState extends State<_SmartBalance> {
                   onChanged: (v) =>
                       setState(() => cooked = int.tryParse(v) ?? 0),
                 ),
+                const SizedBox(height: 16),
                 TextField(
                   controller: left,
                   decoration: const InputDecoration(
@@ -872,6 +881,7 @@ class _BalanceState extends State<_SmartBalance> {
                   onChanged: (v) =>
                       setState(() => reserve = int.tryParse(v) ?? -1),
                 ),
+                const SizedBox(height: 10),
                 for (final id in family ? people.keys : [selected])
                   Card(
                     child: Padding(
@@ -970,7 +980,11 @@ class _BalanceState extends State<_SmartBalance> {
                       ),
                     ),
                   ),
-                if (!valid)
+                if (weight.text.isEmpty)
+                  const Text(
+                    'Pesa la receta ya cocinada para calcular los gramos que debes servir.',
+                  )
+                else if (!valid)
                   const Text(
                     'Revisa el peso, los gramos fijos y las sobras. Cada asistente debe recibir al menos un gramo.',
                   ),
