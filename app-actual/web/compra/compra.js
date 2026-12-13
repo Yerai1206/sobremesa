@@ -4,12 +4,15 @@ const money=c=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).
 const number=n=>new Intl.NumberFormat('es-ES',{maximumFractionDigits:2}).format(n);
 const day=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 const today=()=>day(new Date());
+const example=new URLSearchParams(location.search).has('ejemplo');
+// Example records live only in this page, including its initial budget.
+const shopStorage=example ? {getItem:()=>null,setItem:()=>{}} : window.localStorage;
 const prefix='sobremesa.compra.v1:';
-const device=localStorage.getItem('sobremesa.compra.device')||crypto.randomUUID();
-localStorage.setItem('sobremesa.compra.device',device);
+const device=shopStorage.getItem('sobremesa.compra.device')||crypto.randomUUID();
+shopStorage.setItem('sobremesa.compra.device',device);
 const records=new Map();
-let clock=0, active=localStorage.getItem('sobremesa.compra.selected')||'weekly', tab='list', busy=false;
-let snapshot=JSON.parse(localStorage.getItem('sobremesa.compra.context')||'{}');
+let clock=0, active=shopStorage.getItem('sobremesa.compra.selected')||'weekly', tab='list', busy=false;
+let snapshot=JSON.parse(shopStorage.getItem('sobremesa.compra.context')||'{}');
 const calls=new Map();
 const writer=crypto.randomUUID();
 const key=(kind,id)=>kind+':'+id;
@@ -21,15 +24,15 @@ function merge(r,persist=true){
   if(!validRecord(r))return false;
   const k=key(r.kind,r.id),old=records.get(k);
   if(old && (old.rev>r.rev || (old.rev===r.rev && old.author>=r.author)))return false;
-  if(persist)localStorage.setItem(prefix+k,JSON.stringify(r));
+  if(persist)shopStorage.setItem(prefix+k,JSON.stringify(r));
   records.set(k,r);clock=Math.max(clock,r.rev);return true;
 }
-for(const k of Object.keys(localStorage).filter(k=>k.startsWith(prefix)))merge(JSON.parse(localStorage.getItem(k)),false);
+for(const k of Object.keys(shopStorage).filter(k=>k.startsWith(prefix)))merge(JSON.parse(shopStorage.getItem(k)),false);
 function put(kind,id,value){
   const r={kind,id,value,rev:clock+1,author:writer};merge(r);
   window.dispatchEvent(new CustomEvent('shopping-change',{detail:r}));
 }
-window.addEventListener('storage',e=>{if(e.key?.startsWith(prefix)&&e.newValue&&merge(JSON.parse(e.newValue),false))render();});
+window.addEventListener('storage',e=>{if(!example&&e.key?.startsWith(prefix)&&e.newValue&&merge(JSON.parse(e.newValue),false))render();});
 const get=(kind,id)=>records.get(key(kind,id))?.value;
 const all=kind=>Array.from(records.values()).filter(r=>r.kind===kind&&!r.value.deleted);
 if(!get('list','weekly'))put('list','weekly',{name:'Compra semanal'});
@@ -41,7 +44,7 @@ function button(text,fn){const b=el('button',text);b.type='button';b.onclick=()=
 function guard(fn){return Promise.resolve().then(fn).catch(e=>say(e.message||'No se pudo completar la operación.'));}
 function on(id,fn){$(id).onclick=()=>guard(fn);}
 function budget(){return get('budget','home')||{limit:Number(snapshot.profile?.amount)||0,people:Number(snapshot.profile?.people)||1,monthly:snapshot.profile?.period==='Mensual'};}
-const embedded=parent!==window;
+const embedded=!example && parent!==window;
 async function rpc(command){
   if(!embedded)throw Error('Abre Listas y presupuesto desde Sobremesa para actualizar la cocina.');
   const id=crypto.randomUUID();
@@ -51,7 +54,7 @@ async function rpc(command){
   });
 }
 function setSnapshot(s){
-  snapshot=s;localStorage.setItem('sobremesa.compra.context',JSON.stringify(s));
+  snapshot=s;shopStorage.setItem('sobremesa.compra.context',JSON.stringify(s));
   const stats={};
   for(const entry of s.ledger||[]){
     if(entry.shoppingId || !['cookedCost','ticket'].includes(entry.type))continue;
@@ -63,7 +66,7 @@ function setSnapshot(s){
   if(JSON.stringify(get('stats',device))!==JSON.stringify(value))put('stats',device,value);
 }
 addEventListener('message',e=>{
-  if(e.source!==parent||e.origin!==location.origin)return;
+  if(!embedded||e.source!==parent||e.origin!==location.origin)return;
   const m=e.data;
   if(m.type==='shopping-init'){
     setSnapshot(m.snapshot); tab=m.snapshot.tab==='budget'?'budget':'list';render();
@@ -213,7 +216,7 @@ function renderBudget(){
   }
 }
 function render(){
-  if(!get('list',active))active='weekly';localStorage.setItem('sobremesa.compra.selected',active);
+  if(!get('list',active))active='weekly';shopStorage.setItem('sobremesa.compra.selected',active);
   $('list').hidden=tab!=='list';$('budget').hidden=tab!=='budget';
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',String(tab===b.dataset.tab)));
   renderList();renderBudget();
@@ -226,8 +229,8 @@ async function flush(){
   try{
     for(const r of all('sale')){
       const marker='sobremesa.compra.applied.'+r.id;
-      if(localStorage.getItem(marker))continue;
-      await rpc({type:'checkout',id:r.id,...r.value});localStorage.setItem(marker,'1');
+      if(shopStorage.getItem(marker))continue;
+      await rpc({type:'checkout',id:r.id,...r.value});shopStorage.setItem(marker,'1');
     }
     const b=get('budget','home');
     if(b && (Number(snapshot.profile?.amount)!==b.limit||Number(snapshot.profile?.people)!==b.people||(snapshot.profile?.period==='Mensual')!==b.monthly))await rpc({type:'budget',...b});
@@ -272,7 +275,24 @@ on('economy',async()=>{const ok=await edit('Generar menú económico',[{id:'peri
 on('back',()=>embedded?parent.postMessage({type:'shopping-close'},location.origin):location.assign('../'));
 on('share',()=>$('family').showModal());on('closeFamily',()=>$('family').close());
 on('exportList',async()=>{await navigator.clipboard.writeText([get('list',active).name,...rows().map(r=>(r.value.checked?'☑ ':'☐ ')+r.value.name+' · '+number(r.value.quantity)+' '+r.value.unit),'Total estimado: '+totalLabel(rows())].join('\n'));$('connection').textContent='Lista copiada.';});
+if(example){
+  const products=[
+    ['Tomates',500,'g',150,'Frutas y verduras'],
+    ['Patatas',1,'kg',180,'Frutas y verduras'],
+    ['Cebollas',500,'g',90,'Frutas y verduras'],
+    ['Pechuga de pollo',600,'g',420,'Carnicería'],
+    ['Leche',1,'L',105,'Lácteos'],
+    ['Yogures',4,'unidades',180,'Lácteos'],
+    ['Arroz',1,'kg',145,'Despensa'],
+  ];
+  for(const [name,quantity,unit,cents,section] of products)
+    put('row',name,{name,quantity,unit,cents,section,list:'weekly',food:true,checked:name==='Tomates'});
+  put('budget','home',{limit:80,people:4,monthly:false});
+  put('stats','ejemplo',{dates:{[today()]:{spend:4200,cooked:0,partial:false}}});
+  for(const id of ['share','exampleLink','fromMenu','economy','confirm','offline'])$(id).hidden=true;
+  $('exampleNote').hidden=false;
+}
 render();
 if(embedded)parent.postMessage({type:'shopping-ready'},location.origin);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('offline').textContent='Lista disponible sin conexión. ';const a=el('a','Abrir lista independiente');a.href='./';a.target='_blank';$('offline').append(a);}).catch(()=>{$('offline').textContent='Este navegador no ha podido preparar el acceso sin conexión.';});
+if(!example && 'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('offline').textContent='Lista disponible sin conexión. ';const a=el('a','Abrir lista independiente');a.href='./';a.target='_blank';$('offline').append(a);}).catch(()=>{$('offline').textContent='Este navegador no ha podido preparar el acceso sin conexión.';});
 
