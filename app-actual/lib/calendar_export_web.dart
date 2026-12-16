@@ -3,14 +3,17 @@ import 'dart:js_interop';
 import 'package:web/web.dart' as web;
 
 void downloadCalendar(String contents) {
+  downloadText(contents,'sobremesa.ics','text/calendar;charset=utf-8');
+}
+void downloadText(String contents,String filename,String mime) {
   final file = web.Blob(
     [contents.toJS].toJS,
-    web.BlobPropertyBag(type: 'text/calendar;charset=utf-8'),
+    web.BlobPropertyBag(type: mime),
   );
   final url = web.URL.createObjectURL(file);
   final anchor = web.HTMLAnchorElement()
     ..href = url
-    ..download = 'sobremesa.ics';
+    ..download = filename;
   web.document.body?.append(anchor);
   anchor.click();
   anchor.remove();

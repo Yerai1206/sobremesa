@@ -348,6 +348,7 @@ class _ChefState extends State<_ChefPage> {
       if (!pantry._chefReceipts.contains(dish.id)) {
         final stock = [...pantry._items];
         double consumedCents = 0;
+        final rescued = <String,double>{};
         int unknownCosts = 0;
         for (final index in dish.used) {
           final ing = dish.recipe.ingredients[index];
@@ -372,6 +373,9 @@ class _ChefState extends State<_ChefPage> {
             final factor = p.unit == 'kg' ? 1000 : 1;
             final available = p.amount! * factor;
             final usedGrams = available < grams ? available : grams;
+            if((p.daysToReview??99)<=3 && (p.daysLeft??0)>=0){
+              rescued[p.name]=(rescued[p.name]??0)+usedGrams;
+            }
             final paid = p.product['paidUnitCents'];
             final ref = widget.journal.prices.where((r)=>r.ingredient==_normalize(p.name) && r.grams>0).lastOrNull;
             if (paid is num && p.product['paidUnit']==p.unit) {
@@ -401,7 +405,7 @@ class _ChefState extends State<_ChefPage> {
               bought: DateTime.now(),
             ),
           );
-        if (!await pantry._write(stock, chefReceipt: dish.id,event:{'type':'cookedCost','name':dish.recipe.name,'amount':'$served raciones','date':_dayKey(DateTime.now()),'cents':consumedCents.round(),'incomplete':unknownCosts>0 || missed.isNotEmpty})) {
+        if (!await pantry._write(stock, chefReceipt: dish.id,event:{'type':'cookedCost','recipeId':dish.recipe.id,'rescued':rescued,'portions':dish.portions,'name':dish.recipe.name,'amount':'$served raciones','date':_dayKey(DateTime.now()),'cents':consumedCents.round(),'incomplete':unknownCosts>0 || missed.isNotEmpty})) {
           if (mounted)
             notice(
               'No se pudo actualizar la nevera. Puedes volver a confirmar.',
