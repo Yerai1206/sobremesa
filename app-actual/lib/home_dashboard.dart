@@ -139,19 +139,7 @@ class _HomeDashboardState extends State<_HomeDashboard> {
       );
   }
 
-  double? _ingredientCost(Recipe recipe) {
-    if (recipe.ingredients.isEmpty) return null;
-    var total = 0.0;
-    for (final ingredient in recipe.ingredients) {
-      final prices = home.journal.prices.where(
-        (p) => p.ingredient == _normalize(ingredient.name) && p.grams > 0,
-      );
-      if (prices.isEmpty) return null;
-      final unitPrices = prices.map((p) => p.cents / p.grams);
-      total += ingredient.grams * unitPrices.reduce((a, b) => a < b ? a : b);
-    }
-    return total;
-  }
+  double? _ingredientCost(Recipe recipe) => _recipeCost(home.journal, recipe);
 
   Future<void> editSpend(String key) async {
     var amount = _number((prefs.getInt(key) ?? 0) / 100);
@@ -469,3 +457,17 @@ class _HomeDashboardState extends State<_HomeDashboard> {
     );
   }
 }
+
+double? _recipeCost(FoodJournal journal, Recipe recipe) {
+    if (recipe.ingredients.isEmpty) return null;
+    var total = 0.0;
+    for (final ingredient in recipe.ingredients) {
+      final prices = journal.prices.where(
+        (p) => p.ingredient == _normalize(ingredient.name) && p.grams > 0,
+      );
+      if (prices.isEmpty) return null;
+      final unitPrices = prices.map((p) => p.cents / p.grams);
+      total += ingredient.grams * unitPrices.reduce((a, b) => a < b ? a : b);
+    }
+    return total;
+  }

@@ -201,6 +201,10 @@ class _KitchenSheetState extends State<_KitchenSheet> {
                   ),
                 ),
 
+              if (!widget.search)
+                ListTile(leading: const Icon(Icons.chat_outlined), title: const Text('Conversar con Sobremesa'),
+                  onTap: () => Navigator.pop<VoidCallback>(context, () => Navigator.push(state.context,
+                    MaterialPageRoute(builder: (_) => _KitchenAssistant(state._assistantHome, (r) => _recipeCost(state._journal,r)))))),
               if (items.isEmpty)
                 const ListTile(
                   title: Text('Sin resultados'),

@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 part 'nutrition.dart';
 part 'table.dart';
 part 'cooking_modes.dart';
+part 'kitchen_assistant.dart';
 part 'recipes.dart';
 part 'recipe_details.dart';
 part 'chef.dart';
@@ -64,6 +65,7 @@ class _SobremesaShellState extends State<SobremesaShell> {
   final _menuCalendar = GlobalKey<_MenuCalendarState>();
   final _journal = FoodJournal();
   final _planner = GlobalKey<_PlannerPageState>();
+  late HomePage _assistantHome;
   final _pantry = GlobalKey<_PantryPageState>();
   late final AppLifecycleListener _lifecycle;
   List<PantryItem> _stock = const [];
@@ -234,6 +236,7 @@ class _SobremesaShellState extends State<SobremesaShell> {
         onWeeklyPlan: () => _selectPage(4),
       ),
     ];
+    _assistantHome = pages.first as HomePage;
     return LayoutBuilder(
       builder: (context, viewport) {
         final width = viewport.maxWidth;
