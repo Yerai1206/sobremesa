@@ -424,6 +424,7 @@ class _HomeDashboardState extends State<_HomeDashboard> {
         ),
         widget.header,
         Padding(padding: const EdgeInsets.symmetric(horizontal: 20),child: Wrap(spacing: 8, runSpacing: 4, children: [
+          FilledButton.tonal(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _CookingModes(home, _ingredientCost))), child: const Text('Modos de cocina')),
           for(final (index,label) in ['¡Comer ahora!', 'Nuestro hogar','Comidas familiares','Modo sobremesa'].indexed)
             FilledButton.tonal(onPressed: () async {
               await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _TablePage(home,index,_ingredientCost)));
