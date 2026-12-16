@@ -337,6 +337,7 @@ class _TableState extends State<_TablePage> {
         'day': _dayKey(d),
         'n': people,
         'spent': spent,
+        'spendPeriod': k,
       });
       await save();
       message('Comida registrada');
