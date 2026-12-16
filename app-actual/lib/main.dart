@@ -46,6 +46,7 @@ part 'kitchen_quiz.dart';
 part 'purchase_photo.dart';
 
 part 'identity.dart';
+part 'notices.dart';
 part 'kitchen_cover.dart';
 part 'home_dashboard.dart';
 part 'navigation.dart';
@@ -69,6 +70,7 @@ class _SobremesaShellState extends State<SobremesaShell> {
   final _journal = FoodJournal();
   final _planner = GlobalKey<_PlannerPageState>();
   late HomePage _assistantHome;
+  Timer? _noticeTimer;
   final _pantry = GlobalKey<_PantryPageState>();
   late final AppLifecycleListener _lifecycle;
   List<PantryItem> _stock = const [];
@@ -84,6 +86,7 @@ class _SobremesaShellState extends State<SobremesaShell> {
     _journal.addListener(_journalChanged);
     _lifecycle = AppLifecycleListener(onResume: _journal.refreshDay);
     _journal.load();
+    _noticeTimer=Timer.periodic(const Duration(seconds:30),(_)=>_scanNotices(this));
   }
 
   bool _openCompareOnStart =
@@ -107,6 +110,7 @@ class _SobremesaShellState extends State<SobremesaShell> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _noticeTimer?.cancel();
     _journal.removeListener(_journalChanged);
     _journal.dispose();
     super.dispose();
@@ -712,9 +716,9 @@ class _PlannerPageState extends State<PlannerPage> {
         continue;
       }
       final key = '${event.id}/${start.toIso8601String()}';
-      if (!_alreadyReminded.add(key)) continue;
+      if (_plannerPrefs==null || !_noticeAllowed(_plannerPrefs!,'meal',now) || !_alreadyReminded.add(key)) continue;
       final notice = '${event.title} · ${_eventDate(start)}';
-      if (_browserNotices) notifyFromBrowser('Comida próxima', notice);
+      if (_plannerPrefs?.getBool('${_noticeKey}browser')??_browserNotices) notifyFromBrowser('Comida próxima', _plannerPrefs?.getBool('${_noticeKey}private')==false?notice:'Tienes una comida próxima.');
       final prefs = _plannerPrefs;
       if (prefs != null) {
         unawaited(
@@ -1203,6 +1207,7 @@ class ProfilePage extends StatelessWidget {
 
       if(onBalance!=null) _ProfileRow(Icons.balance,'SmartBalance','Perfil nutricional y reparto familiar',onTap:onBalance),
       const _ReadingPreference(),
+      _ProfileRow(Icons.notifications_outlined,'Notificaciones','Avisos y horarios de silencio',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_NoticePage(journal)))),
       if (onAdvice != null)
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),

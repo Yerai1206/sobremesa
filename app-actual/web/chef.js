@@ -9,6 +9,9 @@
     }catch{}
   }
   function beep(){
+    const option=k=>JSON.parse(localStorage.getItem('flutter.sobremesa.notices.'+k));
+    const now=new Date(), minute=now.getHours()*60+now.getMinutes(),from=option('from'),to=option('to');
+    if(option('timer')===false || (from!==null&&to!==null&&(from<to?minute>=from&&minute<to:from>to&&(minute>=from||minute<to))))return;
     if(!audio)return;
     for(const offset of [0,.38,.76]){
       const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+offset;
