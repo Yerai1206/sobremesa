@@ -47,6 +47,7 @@ part 'purchase_photo.dart';
 
 part 'identity.dart';
 part 'notices.dart';
+part 'system_settings.dart';
 part 'kitchen_cover.dart';
 part 'home_dashboard.dart';
 part 'navigation.dart';
@@ -220,7 +221,7 @@ class _SobremesaShellState extends State<SobremesaShell> {
       ),
       PlannerPage(key: _planner, journal: _journal, onChanged: () => setState(() {})),
       WeeklyPrepPage(key: _menuCalendar, onShopping:kIsWeb ? () => _openSavings('menu') : null, active: index == 4, journal: _journal, openRecipe: _openRecipe, stock: _stock, onChanged: () => setState(() {})),
-      ProfilePage(onBalance:_openBalance,onPersonalize: _openKitchenQuiz,
+      ProfilePage(onSettings:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_SystemSettings(this))),onBalance:_openBalance,onPersonalize: _openKitchenQuiz,
         onDaily: _openDaily,
         journal: _journal,
         onAdvice: () => setState(() => index = 7),
@@ -1194,8 +1195,9 @@ class _AdvicePage extends StatelessWidget {
 }
 
 class ProfilePage extends StatelessWidget {
+  final VoidCallback? onSettings;
   final VoidCallback? onBalance;
-  const ProfilePage({super.key, this.onBalance, required this.onDaily, required this.journal, this.onAdvice, this.onPersonalize});
+  const ProfilePage({super.key, this.onSettings,this.onBalance, required this.onDaily, required this.journal, this.onAdvice, this.onPersonalize});
   final FoodJournal journal;
   final VoidCallback onDaily;
   final VoidCallback? onAdvice, onPersonalize;
@@ -1207,6 +1209,7 @@ class ProfilePage extends StatelessWidget {
 
       if(onBalance!=null) _ProfileRow(Icons.balance,'SmartBalance','Perfil nutricional y reparto familiar',onTap:onBalance),
       const _ReadingPreference(),
+      if(onSettings!=null)_ProfileRow(Icons.settings_outlined,'Ajustes','Preferencias, privacidad y datos',onTap:onSettings),
       _ProfileRow(Icons.notifications_outlined,'Notificaciones','Avisos y horarios de silencio',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_NoticePage(journal)))),
       if (onAdvice != null)
         Padding(

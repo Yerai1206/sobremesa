@@ -871,7 +871,7 @@ class _PantryTile extends StatelessWidget {
               spacing: 4,
               children: [
                 if (item.amount != null || item.detail.isEmpty)
-                  Text(item.stock),
+                  Text(_stockDisplay(item)),
                 Text('· ${item.location}'),
               ],
             ),

@@ -150,7 +150,7 @@ class SobremesaApp extends StatefulWidget {
 }
 
 class _SobremesaAppState extends State<SobremesaApp> {
-  final shell = GlobalKey<_SobremesaShellState>();
+  var shell = GlobalKey<_SobremesaShellState>();
   final routes = _ChromeObserver();
   bool largeText = false;
   static const _textKey = 'sobremesa.largeText';
@@ -166,6 +166,7 @@ class _SobremesaAppState extends State<SobremesaApp> {
   Future<void> _restore() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      _systemPrefs=prefs;
       final stored = prefs.getString(_key);
       if (mounted) setState(() => largeText = prefs.getBool(_textKey) ?? false);
       if (mounted && stored != null) {

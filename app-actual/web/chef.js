@@ -23,6 +23,7 @@
   document.addEventListener('visibilitychange',wake);
   window.sobremesaChef=(action,value)=>{
     try{switch(action){
+      case 'reset':for(const timer of alarms.values())clearTimeout(timer);alarms.clear();stopMic();window.speechSynthesis?.cancel();break;
       case 'unlock': audio??=new AudioContext();audio.resume().catch(()=>{});break;
       case 'wake': awake=true;wake();break;
       case 'sleep': awake=false;if(lock)lock.release().catch(()=>{});break;

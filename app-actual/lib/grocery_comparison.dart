@@ -32,7 +32,7 @@ class StorePrice {
 }
 
 String _euros(num cents) =>
-    '${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')} €';
+    '${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')} €${_secondaryPrice(cents)}';
 
 class GroceryComparisonPage extends StatelessWidget {
   const GroceryComparisonPage({
