@@ -212,10 +212,14 @@ class FoodJournal extends ChangeNotifier {
   List<String> excluded = const [];
   List<String> favorites = const [];
   Map<String, String> kitchenProfile = const {};
+  Map<String,dynamic> budgetHistory = {};
   Future<void> finishKitchenProfile(Map<String, String> answers) => _save((
     data,
   ) {
     data['kitchenProfile'] = answers;
+    if(answers['amount']!=kitchenProfile['amount'] || answers['period']!=kitchenProfile['period'] || budgetHistory.isEmpty){
+      data['budgetHistory']={...budgetHistory,_dayKey(DateTime.now()):{'amount':answers['amount'],'period':answers['period']}};
+    }
     if ((answers['name'] ?? '').isNotEmpty)
       data['displayName'] = answers['name'];
     if (answers.containsKey('shops'))
@@ -319,6 +323,7 @@ class FoodJournal extends ChangeNotifier {
             .map(Intake.fromJson)
             .toList();
         final savedExcluded = (json['excluded'] as List).cast<String>();
+        budgetHistory = Map<String,dynamic>.from(json['budgetHistory']??{});
         kitchenProfile = (json['kitchenProfile'] as Map? ?? {})
             .cast<String, String>();
         favorites = (json['favorites'] as List? ?? const []).cast<String>();
@@ -432,6 +437,7 @@ class FoodJournal extends ChangeNotifier {
         'excluded': excluded,
         'favorites': favorites,
         'kitchenProfile': kitchenProfile,
+        'budgetHistory':budgetHistory,
         'target': target,
         'eatingPlan': eatingPlan.name,
         'habit': habit,
@@ -465,6 +471,7 @@ class FoodJournal extends ChangeNotifier {
           data['customRetailProducts'] as Map<String, _RetailProduct>;
       excluded = data['excluded'] as List<String>;
       kitchenProfile = data['kitchenProfile'] as Map<String, String>;
+      budgetHistory = data['budgetHistory'] as Map<String,dynamic>;
       favorites = data['favorites'] as List<String>;
       target = data['target'] as int?;
       portrait = data['portrait'] as String;

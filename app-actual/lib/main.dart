@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 part 'nutrition.dart';
 part 'table.dart';
 part 'activity.dart';
+part 'activity_report.dart';
 part 'cooking_modes.dart';
 part 'kitchen_assistant.dart';
 part 'recipes.dart';

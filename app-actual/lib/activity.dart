@@ -58,6 +58,7 @@ class _ActivityState extends State<_ActivityPage>{
  final members={'self':j.displayName,for(final m in j.members)'member:$m':m,for(final e in all)if(e.member.startsWith('member:'))e.member:e.member.substring(7)};
  final rows=all.where((e)=>(kind=='Todos'||kind==e.kind||(kind=='Gasto'&&(e.kind=='Compra'||(e.details['spent']??0)>0)))&&(member=='*'||member==e.member)&&(range==null||(e.day.compareTo(_dayKey(range!.start))>=0&&e.day.compareTo(_dayKey(range!.end))<=0))).toList();
  return Scaffold(appBar:AppBar(title:const Text('Mi actividad')),body:ListView(padding:const EdgeInsets.all(16),children:[
+ FilledButton.tonal(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_ReportPage(home))),child:const Text('Estadísticas e informes')),
  Wrap(spacing:12,children:[
  DropdownButton<String>(value:kind,items:[for(final k in ['Todos','Diario','Comida','Receta cocinada','Compra','Gasto','Consumo','Desperdicio'])DropdownMenuItem(value:k,child:Text(k))],onChanged:(v)=>setState(()=>kind=v!)),
  DropdownButton<String>(value:member,items:[const DropdownMenuItem(value:'*',child:Text('Todo el hogar')),for(final m in members.entries)DropdownMenuItem(value:m.key,child:Text(m.value))],onChanged:(v)=>setState(()=>member=v!)),
