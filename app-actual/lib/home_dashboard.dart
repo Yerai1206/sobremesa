@@ -423,6 +423,13 @@ class _HomeDashboardState extends State<_HomeDashboard> {
           child: _KitchenHeading(home.displayName, now),
         ),
         widget.header,
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 20),child: Wrap(spacing: 8, runSpacing: 4, children: [
+          for(final (index,label) in ['¡Comer ahora!', 'Nuestro hogar','Comidas familiares','Modo sobremesa'].indexed)
+            FilledButton.tonal(onPressed: () async {
+              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _TablePage(home,index,_ingredientCost)));
+              if(mounted) setState(() {});
+            },child: Text(label)),
+        ])),
         Align(
           alignment: Alignment.centerRight,
           child: Padding(

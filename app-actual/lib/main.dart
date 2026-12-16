@@ -15,6 +15,7 @@ import 'calendar_export_stub.dart'
 import 'package:shared_preferences/shared_preferences.dart';
 
 part 'nutrition.dart';
+part 'table.dart';
 part 'recipes.dart';
 part 'recipe_details.dart';
 part 'chef.dart';
@@ -179,6 +180,7 @@ class _SobremesaShellState extends State<SobremesaShell> {
     final suggested = suggestions.firstOrNull?.recipe;
     final pages = [
       HomePage(
+        calendar: () => _menuCalendar.currentState,
         onBudget: kIsWeb ? () => _openSavings('budget') : null,
         journal: _journal, stock: _stock, meals: [...?_planner.currentState?.meals, ...?_menuCalendar.currentState?.upcoming], selectPage: _selectPage, editProfile: _openKitchenQuiz,
         onPersonalize: _journal.kitchenProfile.isEmpty ? _openKitchenQuiz : null,
@@ -365,6 +367,7 @@ class PageHeader extends StatelessWidget {
 }
 
 class HomePage extends StatelessWidget {
+  final _MenuCalendarState? Function()? calendar;
   final FoodJournal journal;
   final List<PantryItem> stock;
   final List<MealPlan> meals;
@@ -375,6 +378,7 @@ class HomePage extends StatelessWidget {
   final List<Recipe> boardRecipes;
   final ValueChanged<Recipe> openBoardRecipe, onChef;
   const HomePage({
+    this.calendar,
     super.key,
     this.onPersonalize, this.onBudget,
     required this.journal, required this.stock, required this.meals, required this.selectPage, required this.editProfile,
