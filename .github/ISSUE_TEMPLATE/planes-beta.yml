@@ -1,0 +1,40 @@
+name: Opinión sobre los planes
+description: Comparte tu elección después de probar la beta gratuita.
+title: "[Beta] Opinión sobre los planes"
+body:
+  - type: markdown
+    attributes:
+      value: Esta respuesta será pública. No incluyas correo, información de salud, fotos de tickets ni nombres de familiares. Se trata de una encuesta voluntaria.
+  - type: dropdown
+    id: uso
+    attributes:
+      label: ¿Qué has probado?
+      options:
+        - Todavía no he probado la beta
+        - Menú o recetas
+        - Lista de compra o presupuesto
+        - Varias funciones durante una semana
+    validations:
+      required: true
+  - type: dropdown
+    id: eleccion
+    attributes:
+      label: ¿Qué elegirías a estos precios?
+      options:
+        - Seguiría gratis
+        - Individual a 3,99 € al mes
+        - Individual a 39,90 € al año
+        - Familiar a 5,99 € al mes por hogar
+        - Familiar a 59,90 € al año por hogar
+        - Ninguno
+        - Necesito probarlo más tiempo
+    validations:
+      required: true
+  - type: textarea
+    id: motivo
+    attributes:
+      label: ¿Qué función o límite ha influido más en tu elección?
+  - type: textarea
+    id: precio
+    attributes:
+      label: ¿Qué precio o cambio te haría elegir otro plan?
