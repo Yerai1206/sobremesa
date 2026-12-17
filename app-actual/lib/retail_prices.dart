@@ -1818,10 +1818,7 @@ class _ProductPhoto extends StatelessWidget {
         child: Icon(Icons.inventory_2_outlined, color: _colors(context).primary),
       );
       if (photo == null) return fallback;
-      return Image.network(photo, key: ValueKey(photo), width: size, height: size, fit: BoxFit.contain,
-        semanticLabel: pack.name,
-        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-        errorBuilder: (_, _, _) => fallback);
+      return _ProductThumbnail(photo,size,fallback,key:ValueKey(photo),label:pack.name);
     }
     final fresh = _freshPhotoCells[product];
     final cell = fresh ?? _photoCells[product];

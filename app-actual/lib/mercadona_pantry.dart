@@ -23,6 +23,7 @@ const _checkedLabels = {
   ),
 };
 
+final _catalog = ProductCatalog(http.get);
 Future<Map<String, dynamic>> _marketFetch(String id, {bool off = false}) async {
   final local =
       kIsWeb && Uri.base.host == '127.0.0.1' && Uri.base.port == 41785;
@@ -33,9 +34,7 @@ Future<Map<String, dynamic>> _marketFetch(String id, {bool off = false}) async {
           'fields': 'code,nutriments,nutrition_data_per,last_modified_t,product_name,brands,image_front_small_url,ingredients_text_es,ingredients_text,allergens_tags',
         })
       : Uri.https('tienda.mercadona.es', '/api/products/$id/');
-  final res = await http.get(url).timeout(const Duration(seconds: 3));
-  if (res.statusCode != 200) throw const FormatException('Ficha no disponible');
-  return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+  return _catalog.read(url);
 }
 
 Future<Map<String, dynamic>> _identifyPurchase(PantryItem item) async {
@@ -187,11 +186,7 @@ Widget _marketImage(Map p) => SizedBox.square(
   dimension: 48,
   child: p['image'] is! String || p['image'].isEmpty
       ? const Icon(Icons.shopping_bag_outlined)
-      : Image.network(
-          p['image'],
-          fit: BoxFit.contain,
-          errorBuilder: (_, _, _) => const Icon(Icons.shopping_bag_outlined),
-        ),
+      : _ProductThumbnail(p['image'],48,const Icon(Icons.shopping_bag_outlined)),
 );
 
 class _MarketLabel extends StatelessWidget {

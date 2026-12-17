@@ -294,7 +294,7 @@ class FoodJournal extends ChangeNotifier {
     _loading = true;
     try {
       final preferences = await SharedPreferences.getInstance();
-      guestId=preferences.getString('sobremesa.guest.id')??_localUuid();
+      guestId=preferences.getString('sobremesa.guest.id')??createLocalUuid();
       if(preferences.getString('sobremesa.guest.id')==null)await preferences.setString('sobremesa.guest.id',guestId);
       opening = preferences.getInt('sobremesa.openings.v1') ?? 0;
       try {
@@ -343,7 +343,7 @@ class FoodJournal extends ChangeNotifier {
         household = json['household'] as String? ?? '';
         householdId=json['householdId'] as String? ?? '';
         if(household.isNotEmpty&&householdId.isEmpty){
-          householdId=_localUuid();
+          householdId=createLocalUuid();
           json['householdId']=householdId;
           await preferences.setString(_key,jsonEncode(json));
         }
@@ -462,7 +462,7 @@ class FoodJournal extends ChangeNotifier {
         'nutritionLabels': _labels,
       };
       update(data);
-      if(data['household']==''){data['householdId']='';}else if(data['householdId']==''){data['householdId']=_localUuid();}
+      if(data['household']==''){data['householdId']='';}else if(data['householdId']==''){data['householdId']=createLocalUuid();}
       final nextProfiles = data['profiles'] as Map<String, dynamic>;
       if (nextProfiles['self']?['count'] == false) {
         data['target'] = null;

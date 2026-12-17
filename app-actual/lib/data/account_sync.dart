@@ -1,6 +1,9 @@
-part of 'main.dart';
+import 'dart:convert';
+import 'dart:math' as math;
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
-String _localUuid() {
+String createLocalUuid() {
   final random = math.Random.secure(),
       b = List.generate(16, (_) => random.nextInt(256));
   b[6] = (b[6] & 15) | 64;

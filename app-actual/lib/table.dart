@@ -13,26 +13,6 @@ String? readTableInvite(String code) {
   }
 }
 
-bool enoughStock(Recipe r, List<PantryItem> stock, int people) {
-  final grams = <String, double>{};
-  for (final i in stock) {
-    if (i.amount == null || (i.daysLeft ?? 0) < 0) continue;
-    final scale = switch (i.unit.toLowerCase()) {
-      'g' => 1,
-      'kg' => 1000,
-      _ => 0,
-    };
-    final key = _normalize(i.name);
-    grams[key] = (grams[key] ?? 0) + i.amount! * scale;
-  }
-  for (final i in r.ingredients) {
-    final key = _normalize(i.name);
-    grams[key] = (grams[key] ?? 0) - i.grams * people / r.servings;
-    if (grams[key]! < -0.00001) return false;
-  }
-  return r.ingredients.isNotEmpty;
-}
-
 class _TablePage extends StatefulWidget {
   const _TablePage(this.home, this.index, this.cost);
   final HomePage home;

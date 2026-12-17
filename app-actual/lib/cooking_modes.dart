@@ -14,32 +14,6 @@ double? _remainingEuros(FoodJournal journal) {
       ((prefs.getInt(key) ?? 0) + _receiptSpend(prefs, start, now)) / 100;
 }
 
-Map<String, double> _shoppingNeeds(
-  Recipe r,
-  List<PantryItem> stock,
-  int people,
-) {
-  final amounts = <String, double>{};
-  for (final i in r.ingredients) {
-    final key = _normalize(i.name);
-    amounts[key] = (amounts[key] ?? 0) + i.grams * people / r.servings;
-  }
-  for (final i in stock) {
-    final key = _normalize(i.name);
-    if (amounts.containsKey(key) && (i.daysLeft ?? 0) >= 0) {
-      amounts[key] =
-          amounts[key]! -
-          (i.amount ?? 0) *
-              (i.unit == 'kg'
-                  ? 1000
-                  : i.unit == 'g'
-                  ? 1
-                  : 0);
-    }
-  }
-  return amounts..removeWhere((_, v) => v <= 0);
-}
-
 class _CookingModes extends StatefulWidget {
   const _CookingModes(this.home, this.cost);
   final HomePage home;
@@ -81,32 +55,15 @@ class _CookingModesState extends State<_CookingModes> {
     final data = jsonDecode(
       h.journal._preferences?.getString(_TableState.key) ?? '{}',
     ) as Map;
-    int urgent(Recipe r) => r.ingredients
-        .where(
-          (i) => h.stock.any(
-            (s) =>
-                _normalize(s.name) == _normalize(i.name) &&
-                (s.daysToReview ?? 99) <= 3 &&
-                (s.daysLeft ?? 0) >= 0,
-          ),
-        )
-        .length;
-    double? euros(Recipe r) {
-      if (enoughStock(r, h.stock, people)) return 0;
-      final needs = _shoppingNeeds(r, h.stock, people);
-      double total = 0;
-      for (final item in needs.entries) {
-        final rates =
-            h.journal.prices
-                .where((p) => p.ingredient == item.key && p.grams > 0)
-                .map((p) => p.cents / p.grams)
-                .toList()
-              ..sort();
-        if (rates.isEmpty) return null;
-        total += item.value * rates.first / 100;
-      }
-      return total;
+    final pantry = PantryBalance(h.stock);
+    final rates = <String,double>{};
+    for(final price in h.journal.prices.where((p)=>p.grams>0)){
+      final rate=price.cents/price.grams;
+      if(rate<(rates[price.ingredient]??double.infinity))rates[price.ingredient]=rate;
     }
+    final costs=<Recipe,double?>{};
+    double? euros(Recipe r)=>costs.putIfAbsent(r,()=>pantry.purchaseCost(r,people,rates));
+    int urgent(Recipe r)=>r.ingredients.where((i)=>pantry.urgent.contains(_normalize(i.name))).length;
 
     final results = h.boardRecipes.where((r) {
       final words = _normalize('${r.name} ${r.steps}'),
@@ -235,7 +192,7 @@ class _CookingModesState extends State<_CookingModes> {
                     ),
                     if (mode == 'Invitados')
                       Text(
-                        'Para comprar: ${_shoppingNeeds(r, h.stock, people).entries.map((e) => "${e.key} (${_number(e.value)} g)").join(", ").ifEmptyForShopping}',
+                        'Para comprar: ${pantry.missing(r, people).entries.map((e) => "${e.key} (${_number(e.value)} g)").join(", ").ifEmptyForShopping}',
                       ),
                     TextButton(
                       onPressed: () => h.openBoardRecipe(r),
