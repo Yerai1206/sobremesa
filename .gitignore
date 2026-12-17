@@ -4,3 +4,10 @@
 **/.flutter-plugins-dependencies
 **/.flutter-plugins
 **/coverage/
+**/.env
+**/.env.local
+**/android/key.properties
+**/android/local.properties
+**/*.jks
+**/*.keystore
+**/*.iml
