@@ -1,0 +1,23 @@
+name: Soporte de la beta
+description: Solicita ayuda o comunica un fallo reproducible.
+title: "[Soporte] "
+body:
+  - type: markdown
+    attributes:
+      value: Describe el caso con datos ficticios. El contenido es público. Omite correos, credenciales, alergias, fotos de tickets y nombres de familiares.
+  - type: input
+    id: plataforma
+    attributes:
+      label: Dispositivo y navegador o versión beta Android
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: ¿Qué intentabas hacer y qué ocurrió?
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: ¿Qué esperabas ver?
