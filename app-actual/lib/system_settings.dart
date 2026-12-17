@@ -217,6 +217,10 @@ class _SettingsState extends State<_SystemSettings> {
           ],
         ),
         ListTile(
+          title: Text(tr('Conoce Sobremesa y sus planes', 'Explore Sobremesa and its plans')),
+          onTap: () => launchUrl(Uri.https('yerai1206.github.io','/sobremesa/conoce/'),mode:LaunchMode.externalApplication),
+        ),
+        ListTile(
           title: Text(tr('Enviar comentarios', 'Send feedback')),
           subtitle: Text(
             tr(

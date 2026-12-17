@@ -9,6 +9,7 @@ const assets=[];
 async function visit(dir=''){
  for(const entry of await readdir(new URL(dir,root),{withFileTypes:true})){
  const name=dir+entry.name;
+ if(name==='conoce')continue;
  if(entry.isDirectory()){await visit(name+'/');continue;}
  if(name.startsWith('.')||name.endsWith('.symbols')||name.endsWith('.mp4')||['offline-worker.js','flutter_service_worker.js'].includes(name))continue;
  if(name.startsWith('canvaskit/')&&!/canvaskit\.(js|wasm)$/.test(name))continue;
