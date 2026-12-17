@@ -27,7 +27,7 @@ Map<String, Object?> _personalExport(SharedPreferences p) => {
   'exportedAt': DateTime.now().toUtc().toIso8601String(),
   'local': {
     for (final k in p.getKeys())
-      if (k.startsWith('sobremesa.') && !k.startsWith('sobremesa.auth.'))
+      if (k.startsWith('sobremesa.') && !k.startsWith('sobremesa.auth.') && !k.startsWith('sobremesa.sync.'))
         k: p.get(k),
   },
   'shopping': shoppingStorage(),

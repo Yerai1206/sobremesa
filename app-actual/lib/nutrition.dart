@@ -245,6 +245,7 @@ class FoodJournal extends ChangeNotifier {
   SharedPreferences? _preferences;
   int opening = 0;
   String portrait = '', household = '';
+  String guestId='', householdId='';
   List<String> members = [];
   Future<void> setPortrait(String v) => _save((d) => d['portrait'] = v);
   Future<void> setHousehold(String v) => _save((d) => d['household'] = v);
@@ -293,6 +294,8 @@ class FoodJournal extends ChangeNotifier {
     _loading = true;
     try {
       final preferences = await SharedPreferences.getInstance();
+      guestId=preferences.getString('sobremesa.guest.id')??_localUuid();
+      if(preferences.getString('sobremesa.guest.id')==null)await preferences.setString('sobremesa.guest.id',guestId);
       opening = preferences.getInt('sobremesa.openings.v1') ?? 0;
       try {
         final bytes = await rootBundle.load('assets/ciqual-nutrition.json');
@@ -338,6 +341,12 @@ class FoodJournal extends ChangeNotifier {
         final savedTarget = json['target'] as int?;
         portrait = json['portrait'] as String? ?? '';
         household = json['household'] as String? ?? '';
+        householdId=json['householdId'] as String? ?? '';
+        if(household.isNotEmpty&&householdId.isEmpty){
+          householdId=_localUuid();
+          json['householdId']=householdId;
+          await preferences.setString(_key,jsonEncode(json));
+        }
         members = (json['members'] as List? ?? []).cast<String>();
         displayName = json['displayName'] as String? ?? 'Álex';
         stores = (json['stores'] as List? ?? []).cast<String>();
@@ -448,10 +457,12 @@ class FoodJournal extends ChangeNotifier {
         'displayName': displayName,
         'members': members,
         'household': household,
+        'householdId':householdId,
         'portrait': portrait,
         'nutritionLabels': _labels,
       };
       update(data);
+      if(data['household']==''){data['householdId']='';}else if(data['householdId']==''){data['householdId']=_localUuid();}
       final nextProfiles = data['profiles'] as Map<String, dynamic>;
       if (nextProfiles['self']?['count'] == false) {
         data['target'] = null;
@@ -476,6 +487,7 @@ class FoodJournal extends ChangeNotifier {
       target = data['target'] as int?;
       portrait = data['portrait'] as String;
       household = data['household'] as String;
+      householdId=data['householdId'] as String;
       members = data['members'] as List<String>;
       displayName = data["displayName"] as String;
       stores = data['stores'] as List<String>;

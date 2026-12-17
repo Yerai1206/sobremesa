@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:csv/csv.dart';
 import 'package:flutter/foundation.dart';
@@ -48,6 +49,7 @@ part 'purchase_photo.dart';
 part 'identity.dart';
 part 'notices.dart';
 part 'system_settings.dart';
+part 'account_sync.dart';
 part 'kitchen_cover.dart';
 part 'home_dashboard.dart';
 part 'navigation.dart';
