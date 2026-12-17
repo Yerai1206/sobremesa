@@ -27,7 +27,7 @@ Map<String, Object?> _personalExport(SharedPreferences p) => {
   'exportedAt': DateTime.now().toUtc().toIso8601String(),
   'local': {
     for (final k in p.getKeys())
-      if (k.startsWith('sobremesa.') && !k.startsWith('sobremesa.auth.') && !k.startsWith('sobremesa.sync.'))
+      if (k.startsWith('sobremesa.') && !k.startsWith('sobremesa.auth.') && !k.startsWith('sobremesa.sync.') && !k.startsWith('sobremesa.backup.'))
         k: p.get(k),
   },
   'shopping': shoppingStorage(),
@@ -225,7 +225,7 @@ class _SettingsState extends State<_SystemSettings> {
             ),
           ),
           onTap: () => launchUrl(
-            Uri.https('github.com', '/Yerai1206/sobremesa/issues/new'),
+            Uri.https('github.com', '/Yerai1206/sobremesa/issues/new', {'template':'prueba-de-uso.md'}),
             mode: LaunchMode.externalApplication,
           ),
         ),

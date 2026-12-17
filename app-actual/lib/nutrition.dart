@@ -415,6 +415,16 @@ class FoodJournal extends ChangeNotifier {
     refreshDay();
   }
 
+  /// Recovers the previous successful journal revision after a failed load.
+  Future<bool> restorePreviousJournal() async {
+    if(!readFailed)return false;
+    final prefs=await SharedPreferences.getInstance();
+    final copy=prefs.getString('sobremesa.backup.journal');
+    if(copy==null||!await prefs.setString(_key,copy))return false;
+    await load();
+    return !readFailed;
+  }
+
   Recipe? findRecipe(String id) {
     for (final recipe in recipes) {
       if (recipe.id == id) return recipe;
@@ -470,8 +480,12 @@ class FoodJournal extends ChangeNotifier {
         data['allowLoss'] = false;
         data['eatingPlan'] = EatingPlan.balanced.name;
       }
+      final previous=preferences.getString(_key);
       final saved = await preferences.setString(_key, jsonEncode(data));
       if (!saved) throw StateError('No se guardaron los datos');
+      if(previous!=null){
+        try{await preferences.setString('sobremesa.backup.journal',previous);}catch(_){/* Primary write already succeeded. */}
+      }
       profiles = nextProfiles;
       recipes = data['recipes'] as List<Recipe>;
       entries = data['entries'] as List<Intake>;

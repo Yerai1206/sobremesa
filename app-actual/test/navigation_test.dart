@@ -4,11 +4,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sobremesa/main.dart';
 
 void main() {
-  testWidgets('Todos los apartados se abren con letra grande en tres tamaños', (tester) async {
+  testWidgets('Las secciones principales admiten letra grande en cuatro tamaños', (tester) async {
     SharedPreferences.setMockInitialValues({'sobremesa.largeText': true});
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(const SobremesaApp());
-    for (final size in [const Size(320, 740), const Size(820, 1024), const Size(1440, 900)]) {
+    for (final size in [const Size(320, 740), const Size(430, 932), const Size(820, 1024), const Size(1440, 900)]) {
       await tester.binding.setSurfaceSize(size);
       await tester.pumpAndSettle();
       for (final label in ['Menú', 'Nevera', 'Compra', 'Perfil', 'Inicio']) {

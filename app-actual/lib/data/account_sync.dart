@@ -28,10 +28,18 @@ class SobremesaAccount {
         endpoint.userInfo.isNotEmpty ||
         endpoint.hasQuery ||
         endpoint.hasFragment ||
-        publishableKey.isEmpty)
+        publishableKey.isEmpty || _privilegedKey(publishableKey))
       throw ArgumentError('Configura el proyecto HTTPS y la clave pública.');
   }
   final Uri endpoint;
+  static bool _privilegedKey(String key){
+    if(key.startsWith('sb_secret_'))return true;
+    final parts=key.split('.');
+    if(parts.length!=3)return false;
+    try {final claims=jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
+      return claims is Map && claims['role']=='service_role';
+    } on FormatException {return false;}
+  }
   final String publishableKey;
   final http.Client client;
   String? _access, _refresh, _user;
@@ -50,9 +58,8 @@ class SobremesaAccount {
         if (authenticated) 'Authorization': 'Bearer $_access',
       })
       ..body = jsonEncode(body);
-    final response = await http.Response.fromStream(
-      await client.send(req).timeout(const Duration(seconds: 20)),
-    );
+    final response = await client.send(req).then(http.Response.fromStream)
+        .timeout(const Duration(seconds:20));
     if (response.statusCode < 200 || response.statusCode >= 300)
       throw StateError(
         'El servicio rechazó la operación (${response.statusCode}).',
@@ -173,6 +180,7 @@ class SobremesaAccount {
     if (!key.startsWith('sobremesa.') ||
         key.startsWith('sobremesa.sync.') ||
         key.startsWith('sobremesa.auth.') ||
+        key.startsWith('sobremesa.backup.') ||
         key == 'sobremesa.guest.id' ||
         key.startsWith('sobremesa.notices.') ||
         key == 'sobremesa.openings.v1')
@@ -213,6 +221,7 @@ class SobremesaAccount {
                   ![
                     'sobremesa.sync.',
                     'sobremesa.auth.',
+                    'sobremesa.backup.',
                     'sobremesa.notices.',
                   ].any(k.startsWith) &&
                   k != 'sobremesa.guest.id' &&

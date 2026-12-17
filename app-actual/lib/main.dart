@@ -181,6 +181,10 @@ class _SobremesaShellState extends State<SobremesaShell> {
             const Text('No hemos podido cargar tus datos. Vuelve a intentarlo para abrir Sobremesa.', textAlign: TextAlign.center),
             const SizedBox(height: 20),
             FilledButton.icon(onPressed: _journal.load, icon: const Icon(Icons.refresh), label: const Text('Volver a intentar')),
+            TextButton(onPressed:()async{
+              final ok=await _journal.restorePreviousJournal();
+              if(!ok&&context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('No hay una copia anterior que se pueda recuperar.')));
+            },child:const Text('Recuperar la versión anterior del diario')),
           ])),
 
         ),

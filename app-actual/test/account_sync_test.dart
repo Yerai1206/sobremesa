@@ -7,6 +7,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sobremesa/main.dart';
 
 void main() {
+  test('el cliente rechaza claves secretas antes de enviar peticiones', () {
+    final endpoint=Uri.https('example.test');
+    final privileged=base64Url.encode(utf8.encode('{"role":"service_role"}'));
+    for(final key in ['sb_secret_prueba','header.$privileged.signature']){
+      expect(()=>SobremesaAccount(endpoint,key),throwsArgumentError);
+    }
+  });
   TestWidgetsFlutterBinding.ensureInitialized();
   test('la identidad de invitado y el hogar persisten al renombrar', () async {
     SharedPreferences.setMockInitialValues({});
