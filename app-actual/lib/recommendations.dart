@@ -144,9 +144,7 @@ class _EatNowState extends State<EatNowPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                  _ActionStrip(
                     children: [
                       for (final (option, label) in const [
                         (_RecipeShelf.today, 'Para hoy'),

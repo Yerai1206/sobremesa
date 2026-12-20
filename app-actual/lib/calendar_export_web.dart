@@ -1,11 +1,11 @@
 import 'dart:js_interop';
 
 import 'package:web/web.dart' as web;
-Map<String,String> shoppingStorage(){
+Map<String,String> shoppingStorage(String scope){
  final storage=web.window.localStorage;
- return {for(int i=0;i<storage.length;i++) if(storage.key(i) case final String key when key.startsWith('sobremesa.compra.'))key:storage.getItem(key)!};
+ return {for(int i=0;i<storage.length;i++) if(storage.key(i) case final String key when key.startsWith('${scope}sobremesa.compra.'))key:storage.getItem(key)!};
 }
-void clearShoppingStorage(){for(final key in shoppingStorage().keys){web.window.localStorage.removeItem(key);}}
+void clearShoppingStorage(String scope){for(final key in shoppingStorage(scope).keys){web.window.localStorage.removeItem(key);}}
 
 void downloadCalendar(String contents) {
   downloadText(contents,'sobremesa.ics','text/calendar;charset=utf-8');

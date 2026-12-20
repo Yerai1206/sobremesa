@@ -242,7 +242,7 @@ class FoodJournal extends ChangeNotifier {
   int? target;
   bool ready = false;
   bool readFailed = false;
-  SharedPreferences? _preferences;
+  ProfilePreferences? _preferences;
   int opening = 0;
   String portrait = '', household = '';
   String guestId='', householdId='';
@@ -256,7 +256,7 @@ class FoodJournal extends ChangeNotifier {
     if (!remove) list.add(v);
     d['members'] = list;
   });
-  String displayName = 'Álex';
+  String displayName = ProfilePreferences.initialName;
   Future<void> rename(String value) =>
       _save((data) => data['displayName'] = value);
   List<String> stores = [];
@@ -293,7 +293,7 @@ class FoodJournal extends ChangeNotifier {
     if (_loading) return;
     _loading = true;
     try {
-      final preferences = await SharedPreferences.getInstance();
+      final preferences = await ProfilePreferences.getInstance();
       guestId=preferences.getString('sobremesa.guest.id')??createLocalUuid();
       if(preferences.getString('sobremesa.guest.id')==null)await preferences.setString('sobremesa.guest.id',guestId);
       opening = preferences.getInt('sobremesa.openings.v1') ?? 0;
@@ -348,7 +348,7 @@ class FoodJournal extends ChangeNotifier {
           await preferences.setString(_key,jsonEncode(json));
         }
         members = (json['members'] as List? ?? []).cast<String>();
-        displayName = json['displayName'] as String? ?? 'Álex';
+        displayName = json['displayName'] as String? ?? ProfilePreferences.initialName;
         stores = (json['stores'] as List? ?? []).cast<String>();
         area = json['area'] as String? ?? '';
         baseEnergy = json['baseEnergy'] as int?;
@@ -418,7 +418,7 @@ class FoodJournal extends ChangeNotifier {
   /// Recovers the previous successful journal revision after a failed load.
   Future<bool> restorePreviousJournal() async {
     if(!readFailed)return false;
-    final prefs=await SharedPreferences.getInstance();
+    final prefs=await ProfilePreferences.getInstance();
     final copy=prefs.getString('sobremesa.backup.journal');
     if(copy==null||!await prefs.setString(_key,copy))return false;
     await load();

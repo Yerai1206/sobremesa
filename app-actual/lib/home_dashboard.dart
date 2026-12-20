@@ -24,7 +24,7 @@ class _HomeDashboardState extends State<_HomeDashboard> {
     'board': 'Tablero de recetas',
   };
   HomePage get home => widget.home;
-  SharedPreferences get prefs => home.journal._preferences!;
+  ProfilePreferences get prefs => home.journal._preferences!;
   static const layoutKey = 'sobremesa.home.layout.v1';
   List<String> get layout => prefs.getStringList(layoutKey) ?? const [];
   List<String> get order => {
@@ -411,7 +411,7 @@ class _HomeDashboardState extends State<_HomeDashboard> {
           child: _KitchenHeading(home.displayName, now),
         ),
         widget.header,
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 20),child: Wrap(spacing: 8, runSpacing: 4, children: [
+        Padding(padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),child: _ActionStrip(children: [
           FilledButton.tonal(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _ActivityPage(home))), child: const Text('Mi actividad')),
           FilledButton.tonal(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _CookingModes(home, _ingredientCost))), child: const Text('Modos de cocina')),
           for(final (index,label) in ['¡Comer ahora!', 'Nuestro hogar','Comidas familiares','Modo sobremesa'].indexed)
@@ -423,7 +423,7 @@ class _HomeDashboardState extends State<_HomeDashboard> {
         Align(
           alignment: Alignment.centerRight,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             child: TextButton.icon(
               onPressed: customize,
               icon: const Icon(Icons.dashboard_customize_outlined),
@@ -433,25 +433,34 @@ class _HomeDashboardState extends State<_HomeDashboard> {
         ),
         LayoutBuilder(
           builder: (context, box) {
-            final width = box.maxWidth - 48;
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  for (final id in order.where(
-                    (id) => !hidden.contains(id) && cards.containsKey(id),
-                  ))
-                    SizedBox(
-                      width: width < 670 || id == 'meal' || id == 'board'
-                          ? width
-                          : (width - 12) / 2,
-                      child: cards[id],
-                    ),
-                ],
-              ),
-            );
+              final ids = order.where((id) => !hidden.contains(id) && cards.containsKey(id)).toList();
+              bool full(String id) => box.maxWidth < 718 || id == 'meal' || id == 'board';
+              final rows = <Widget>[];
+              for (var i = 0; i < ids.length; i++) {
+                final id = ids[i];
+                if (rows.isNotEmpty) rows.add(const SizedBox(height: 20));
+                if (full(id)) {
+                  rows.add(cards[id]!);
+                } else {
+                  final paired = i + 1 < ids.length && !full(ids[i + 1]);
+                  if (!paired) {
+                    rows.add(cards[id]!);
+                    continue;
+                  }
+                  rows.add(IntrinsicHeight(child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: cards[id]!),
+                      const SizedBox(width: 20),
+                      Expanded(child: cards[ids[++i]]!),
+                    ],
+                  )));
+                }
+              }
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
+              );
           },
         ),
       ],

@@ -170,6 +170,8 @@ class _RecipeEditorState extends State<RecipeEditor> {
                         : _validWhole(v, 1, 1440),
                   ),
                   DropdownButtonFormField<String>(
+                    menuMaxHeight: 360,
+                    borderRadius: const BorderRadius.all(Radius.circular(16)),
                     initialValue: _difficulty,
                     decoration: const InputDecoration(labelText: 'Dificultad'),
                     items: [
@@ -202,6 +204,8 @@ class _RecipeEditorState extends State<RecipeEditor> {
                     ],
                   ),
                   DropdownButtonFormField<MealKind>(
+                    menuMaxHeight: 360,
+                    borderRadius: const BorderRadius.all(Radius.circular(16)),
                     initialValue: _kind,
                     decoration: const InputDecoration(
                       labelText: 'Tipo de comida',
@@ -454,12 +458,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
             ),
           ],
         ),
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 700),
-            child: ListView(
-              padding: const EdgeInsets.all(24),
-              children: [
+        body: _WorkspaceColumns(
+          overview: [
                 ClipRRect(borderRadius: BorderRadius.circular(24), child:
                   photo != null ? Image.asset(photo, height: 260, width: double.infinity, fit: BoxFit.cover) :
                   Container(height: 150, color: _colors(context).primaryContainer, child: Center(child: Image.asset('assets/branding/puchero.png', height: 110, excludeFromSemantics: true)))),
@@ -499,7 +499,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                   const SizedBox(height: 6),
                   Text('Las cantidades de la lista se ajustan a las raciones. Las cantidades indicadas en los pasos corresponden a la receta original. La energía es aproximada y puede variar según los productos y la preparación.', style: TextStyle(color: _colors(context).onSurfaceVariant, height: 1.4)),
                 ])),
-                const SizedBox(height: 16),
+          ],
+          detail: [
                 _RecipeBox(title: 'Ingredientes sobre la mesa', child: Column(children: [
                 for (final item in recipe.ingredients)
                   Column(children: [CheckboxListTile(
@@ -579,9 +580,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                   icon: const Icon(Icons.shopping_cart_outlined),
                   label: const Text('Comparar supermercados'),
                 ),
-              ],
-            ),
-          ),
+          ],
         ),
       );
     },

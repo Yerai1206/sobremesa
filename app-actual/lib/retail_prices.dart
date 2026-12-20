@@ -177,7 +177,7 @@ class _RetailPricesPageState extends State<RetailPricesPage> {
       _indexStoreProducts(await _loadStoreProducts());
       _RetailCatalog catalog = bundled;
       try {
-        final prefs = await SharedPreferences.getInstance();
+        final prefs = await ProfilePreferences.getInstance();
         final local = prefs.getString('sobremesa.retail-catalog.v1');
         if (local != null) {
           final cached = _RetailCatalog.parse(local);
@@ -601,6 +601,8 @@ class _RetailPricesPageState extends State<RetailPricesPage> {
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
+                menuMaxHeight: 360,
+                borderRadius: const BorderRadius.all(Radius.circular(16)),
                 initialValue: unit,
                 isExpanded: true,
                 decoration: const InputDecoration(
@@ -843,7 +845,10 @@ class _RetailPricesPageState extends State<RetailPricesPage> {
           final columns = space.maxWidth < 560 ? 1 : stageView && space.maxWidth >= 820 ? 3 : 2;
           final width = (space.maxWidth - 12 * (columns - 1)) / columns;
           Widget field(String label, String? value, List<String> options, String all, ValueChanged<String?> select) => SizedBox(width:width,
-            child:DropdownButtonFormField<String>(key:ValueKey('$label/$value'),initialValue:value ?? '',isExpanded:true,
+            child:DropdownButtonFormField<String>(
+              menuMaxHeight: 360,
+              borderRadius: const BorderRadius.all(Radius.circular(16)),
+              key:ValueKey('$label/$value'),initialValue:value ?? '',isExpanded:true,
               decoration:InputDecoration(labelText:label,isDense:true,border:const OutlineInputBorder()),
               items:[DropdownMenuItem(value:'',child:Text(all)),for(final option in options) DropdownMenuItem(value:option,child:Text(option=='Para mi etapa'?'Recomendados para mi etapa':option,overflow:TextOverflow.ellipsis))],
               onChanged:(v)=>setState((){select(v==''?null:v);_productPage=0;})));
@@ -852,7 +857,10 @@ class _RetailPricesPageState extends State<RetailPricesPage> {
               _productStore=v;if(!stageView && !topView)_productTag=null;
             }),
             field('Categoría',_productTag,['A+','Para mi etapa',...tags],'Todas las categorías',(v)=>_productTag=v),
-            if(stageView) SizedBox(width:width,child:DropdownButtonFormField<EatingPlan>(initialValue:stage,isExpanded:true,
+            if(stageView) SizedBox(width:width,child:DropdownButtonFormField<EatingPlan>(
+              menuMaxHeight: 360,
+              borderRadius: const BorderRadius.all(Radius.circular(16)),
+              initialValue:stage,isExpanded:true,
               decoration:const InputDecoration(labelText:'Etapa de la recomendación',isDense:true,border:OutlineInputBorder()),
               items:[for(final option in EatingPlan.values) DropdownMenuItem(value:option,child:Text(option.label,overflow:TextOverflow.ellipsis))],
               onChanged:(v)=>setState((){_recommendationStage=v;_productPage=0;}))),

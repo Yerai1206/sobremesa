@@ -8,7 +8,7 @@ class _HabitPage extends StatefulWidget {
 }
 
 class _HabitState extends State<_HabitPage> {
-  SharedPreferences get prefs => widget.home.journal._preferences!;
+  ProfilePreferences get prefs => widget.home.journal._preferences!;
   static const prefix = 'sobremesa.habits.';
   late bool enabled = prefs.getBool('${prefix}enabled') ?? true;
   int year = DateTime.now().year;
@@ -162,6 +162,8 @@ class _HabitState extends State<_HabitPage> {
           ListTile(
             title: const Text('Tu año en Sobremesa'),
             trailing: DropdownButton<int>(
+              menuMaxHeight: 360,
+              borderRadius: const BorderRadius.all(Radius.circular(16)),
               value: year,
               items: [
                 for (final y in years)

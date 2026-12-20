@@ -63,7 +63,7 @@ class _KitchenAssistantState extends State<_KitchenAssistant> {
     if (!mounted) return;
     setState(() => messages.add((who: who, text: text)));
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (scroll.hasClients) scroll.jumpTo(scroll.position.maxScrollExtent);
+      if (scroll.hasClients) scroll.jumpTo(0);
     });
   }
 
@@ -313,13 +313,15 @@ class _KitchenAssistantState extends State<_KitchenAssistant> {
           Expanded(
             child: ListView(
               controller: scroll,
+              reverse: messages.isNotEmpty,
+              shrinkWrap: true,
               padding: const EdgeInsets.all(16),
               children: [
                 if (messages.isEmpty)
                   const Text(
                     'Consulta tu despensa o prueba «Somos 3, tengo pollo y arroz y dispongo de 20 minutos».',
                   ),
-                for (final m in messages)
+                for (final m in messages.reversed)
                   ListTile(
                     title: Text(m.who),
                     subtitle: SelectableText(m.text),

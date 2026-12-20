@@ -54,7 +54,7 @@ ThemeData _tableTheme(Brightness brightness) {
   );
   final button = ButtonStyle(
     shape: const WidgetStatePropertyAll(StadiumBorder()),
-    minimumSize: const WidgetStatePropertyAll(Size(44, 46)),
+    minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
     padding: const WidgetStatePropertyAll(
       EdgeInsets.symmetric(horizontal: 20, vertical: 12),
     ),
@@ -80,7 +80,10 @@ ThemeData _tableTheme(Brightness brightness) {
     iconButtonTheme: const IconButtonThemeData(style: ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(44, 44)))),
     textSelectionTheme: TextSelectionThemeData(cursorColor: scheme.primary, selectionColor: scheme.primary.withValues(alpha: .22), selectionHandleColor: scheme.primary),
     scrollbarTheme: ScrollbarThemeData(radius: const Radius.circular(8), thickness: const WidgetStatePropertyAll(6), thumbColor: WidgetStatePropertyAll(scheme.primary.withValues(alpha: .45))),
+    listTileTheme: const ListTileThemeData(contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4), minVerticalPadding: 8, horizontalTitleGap: 12),
+    expansionTileTheme: ExpansionTileThemeData(tilePadding: const EdgeInsets.symmetric(horizontal: 16), iconColor: scheme.primary, shape: shape, collapsedShape: shape),
     cardTheme: CardThemeData(
+      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       elevation: 0,
       color: scheme.surfaceContainerLow,
       shape: shape.copyWith(side: BorderSide(color: scheme.outlineVariant)),
@@ -104,6 +107,7 @@ ThemeData _tableTheme(Brightness brightness) {
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       filled: true,
       fillColor: scheme.surfaceContainerLow,
       border: border,
@@ -165,7 +169,7 @@ class _SobremesaAppState extends State<SobremesaApp> {
 
   Future<void> _restore() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await ProfilePreferences.getInstance();
       _systemPrefs=prefs;
       final stored = prefs.getString(_key);
       if (mounted) setState(() => largeText = prefs.getBool(_textKey) ?? false);
@@ -185,7 +189,7 @@ class _SobremesaAppState extends State<SobremesaApp> {
   Future<void> setLargeText(BuildContext context, bool value) async {
     setState(() => largeText = value);
     try {
-      if (!await (await SharedPreferences.getInstance()).setBool(_textKey, value)) throw StateError('text');
+      if (!await (await ProfilePreferences.getInstance()).setBool(_textKey, value)) throw StateError('text');
     } catch (_) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('El tamaño de letra se aplicará durante esta sesión.')));
@@ -196,7 +200,7 @@ class _SobremesaAppState extends State<SobremesaApp> {
     if (value == mode) return;
     setState(() => mode = value);
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await ProfilePreferences.getInstance();
       if (!await prefs.setString(_key, value.name))
         throw StateError('appearance');
       refreshBrowserAppearance();

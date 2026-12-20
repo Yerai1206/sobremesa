@@ -351,6 +351,8 @@ class _EnergyEstimatePageState extends State<_EnergyEstimatePage> {
                   onSaved: (value) => _weight = _decimal(value!)!,
                 ),
                 DropdownButtonFormField<int>(
+                  menuMaxHeight: 360,
+                  borderRadius: const BorderRadius.all(Radius.circular(16)),
                   decoration: const InputDecoration(
                     labelText: 'Sexo de referencia para la estimación',
                   ),
@@ -363,6 +365,8 @@ class _EnergyEstimatePageState extends State<_EnergyEstimatePage> {
                       value == null ? 'Selecciona una opción' : null,
                 ),
                 DropdownButtonFormField<double>(
+                  menuMaxHeight: 360,
+                  borderRadius: const BorderRadius.all(Radius.circular(16)),
                   initialValue: _factor,
                   isExpanded: true,
                   decoration: const InputDecoration(

@@ -52,7 +52,7 @@
   <script>
     function refreshAppearance() {
       let mode;
-      try { mode = JSON.parse(localStorage.getItem('flutter.sobremesa.appearance.v1')); } catch {}
+      try { mode = JSON.parse(localStorage.getItem('flutter.'+(window.sobremesaProfile || '')+'sobremesa.appearance.v1')); } catch {}
       const dark = mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       document.querySelector('meta[name="theme-color"]').content = dark ? '#211F1B' : '#FAF6ED';

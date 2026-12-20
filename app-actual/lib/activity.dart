@@ -236,6 +236,8 @@ class _ActivityState extends State<_ActivityPage> {
             spacing: 12,
             children: [
               DropdownButton<String>(
+                menuMaxHeight: 360,
+                borderRadius: const BorderRadius.all(Radius.circular(16)),
                 value: kind,
                 items: [
                   for (final k in [
@@ -253,6 +255,8 @@ class _ActivityState extends State<_ActivityPage> {
                 onChanged: (v) => setState(() => kind = v!),
               ),
               DropdownButton<String>(
+                menuMaxHeight: 360,
+                borderRadius: const BorderRadius.all(Radius.circular(16)),
                 value: member,
                 items: [
                   const DropdownMenuItem(

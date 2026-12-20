@@ -50,6 +50,8 @@ class _StoreField extends StatelessWidget {
   final ValueChanged<String>? change;
   @override
   Widget build(BuildContext context) => DropdownButtonFormField<String>(
+    menuMaxHeight: 360,
+    borderRadius: const BorderRadius.all(Radius.circular(16)),
     initialValue: store,
     isExpanded: true,
     decoration: const InputDecoration(labelText: 'Supermercado'),

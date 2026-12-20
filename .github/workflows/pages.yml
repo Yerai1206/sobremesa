@@ -4,6 +4,10 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+env:
+  SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+  SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+
 permissions:
   contents: read
   pages: write
@@ -26,7 +30,7 @@ jobs:
         with:
           flutter-version: '3.47.9'
           cache: true
-      - run: flutter build apk --debug
+      - run: flutter build apk --debug --dart-define="SUPABASE_URL=$SUPABASE_URL" --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY"
         working-directory: app-actual
       - uses: actions/upload-artifact@v4
         with:
@@ -63,7 +67,9 @@ jobs:
         id: pages
       - run: flutter test --reporter expanded
         working-directory: app-actual
-      - run: flutter build web --release --base-href "${BASE_PATH%/}/"
+      - name: Comprobar configuración de cuentas
+        run: test -n "$SUPABASE_URL" && test -n "$SUPABASE_PUBLISHABLE_KEY"
+      - run: flutter build web --release --dart-define="SUPABASE_URL=$SUPABASE_URL" --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY" --base-href "${BASE_PATH%/}/"
         working-directory: app-actual
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}

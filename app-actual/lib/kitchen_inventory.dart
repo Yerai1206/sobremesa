@@ -1,6 +1,6 @@
 part of 'main.dart';
 
-int _receiptSpend(SharedPreferences prefs, DateTime first, DateTime last) {
+int _receiptSpend(ProfilePreferences prefs, DateTime first, DateTime last) {
   final raw = prefs.getString(_PantryPageState._storageKey);
   if (raw == null) return 0;
   final data = jsonDecode(raw);

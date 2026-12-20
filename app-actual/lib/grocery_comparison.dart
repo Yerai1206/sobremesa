@@ -75,6 +75,8 @@ class GroceryComparisonPage extends StatelessWidget {
                 onSaved: (text) => store = text!.trim(),
               ),
               DropdownButtonFormField<String>(
+                menuMaxHeight: 360,
+                borderRadius: const BorderRadius.all(Radius.circular(16)),
                 isExpanded: true,
                 initialValue: ingredient,
                 decoration: const InputDecoration(labelText: 'Ingrediente'),

@@ -338,6 +338,8 @@ class _StoreCatalogSearchState extends State<_StoreCatalogSearch> {
       child: Column(
         children: [
           DropdownButton<String>(
+            menuMaxHeight: 360,
+            borderRadius: const BorderRadius.all(Radius.circular(16)),
             value: store,
             isExpanded: true,
             items: [

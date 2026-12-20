@@ -246,6 +246,8 @@ class _WeighProductDialogState extends State<_WeighProductDialog> {
               ),
             if (units.length > 1)
               DropdownButtonFormField<String>(
+                menuMaxHeight: 360,
+                borderRadius: const BorderRadius.all(Radius.circular(16)),
                 initialValue: _unit,
                 decoration: const InputDecoration(
                   labelText: 'Unidad de medida',
@@ -485,6 +487,8 @@ class _RetailOfferPageState extends State<_RetailOfferPage> {
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   DropdownButtonFormField<String>(
+                    menuMaxHeight: 360,
+                    borderRadius: const BorderRadius.all(Radius.circular(16)),
                     initialValue: _store,
                     isExpanded: true,
                     decoration: const InputDecoration(

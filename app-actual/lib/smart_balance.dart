@@ -141,6 +141,8 @@ class _NutritionEditorState extends State<_NutritionEditor> {
                         : null,
                   ),
                   DropdownButtonFormField<String>(
+                    menuMaxHeight: 360,
+                    borderRadius: const BorderRadius.all(Radius.circular(16)),
                     key: ValueKey(adult),
                     initialValue: adult
                         ? data['goal'] ?? _goals.first
@@ -153,6 +155,8 @@ class _NutritionEditorState extends State<_NutritionEditor> {
                     onChanged: (v) => setState(() => data['goal'] = v),
                   ),
                   DropdownButtonFormField<double>(
+                    menuMaxHeight: 360,
+                    borderRadius: const BorderRadius.all(Radius.circular(16)),
                     isExpanded: true,
                     initialValue: (data['activity'] as num?)?.toDouble() ?? 1.6,
                     decoration: const InputDecoration(
@@ -197,6 +201,8 @@ class _NutritionEditorState extends State<_NutritionEditor> {
                     field('height', 'Altura (cm)', numeric: true),
                     field('weight', 'Peso (kg)', numeric: true),
                     DropdownButtonFormField<String>(
+                      menuMaxHeight: 360,
+                      borderRadius: const BorderRadius.all(Radius.circular(16)),
                       initialValue: data['sex'],
                       decoration: const InputDecoration(
                         labelText: 'Sexo de referencia para estimar energía',
@@ -705,14 +711,11 @@ class _BalanceState extends State<_SmartBalance> {
     final title = Theme.of(context).textTheme.titleLarge;
     return Scaffold(
       appBar: AppBar(title: const Text('SmartBalance')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 60),
-            children: [
-              Wrap(
-                spacing: 8,
+      body: _WorkspaceColumns(
+        overview: [
+              Text('Comensales y receta', style: title),
+              const SizedBox(height: 12),
+              _ActionStrip(
                 children: [
                   for (final mode in ['Individual', 'Familiar', 'Ejemplo'])
                     ChoiceChip(
@@ -755,6 +758,8 @@ class _BalanceState extends State<_SmartBalance> {
               const SizedBox(height: 12),
               if (!demo) ...[
                 DropdownButtonFormField<String>(
+                  menuMaxHeight: 360,
+                  borderRadius: const BorderRadius.all(Radius.circular(16)),
                   key: ValueKey(selected),
                   initialValue: selected,
                   decoration: const InputDecoration(
@@ -772,8 +777,10 @@ class _BalanceState extends State<_SmartBalance> {
                     manual.clear();
                   }),
                 ),
+                const SizedBox(height: 12),
                 Wrap(
-                  spacing: 8,
+                  spacing: 12,
+                  runSpacing: 8,
                   children: [
                     TextButton.icon(
                       icon: const Icon(Icons.tune),
@@ -809,6 +816,8 @@ class _BalanceState extends State<_SmartBalance> {
                 const SizedBox(height: 12),
                 Text('Qué cocinar', style: title),
                 DropdownButtonFormField<String>(
+                  menuMaxHeight: 360,
+                  borderRadius: const BorderRadius.all(Radius.circular(16)),
                   key: ValueKey(r?.id),
                   isExpanded: true,
                   initialValue: r?.id,
@@ -858,8 +867,9 @@ class _BalanceState extends State<_SmartBalance> {
                 const Text(
                   'Simulación de reparto proporcional. Cambia el peso o las raciones para probar.',
                 ),
+        ],
+        detail: [
               if (r != null) ...[
-                const SizedBox(height: 16),
                 Text('Reparto · ${guests.length} comensales', style: title),
                 const SizedBox(height: 18),
                 TextField(
@@ -1038,9 +1048,7 @@ class _BalanceState extends State<_SmartBalance> {
                   ),
                 ],
               ],
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }

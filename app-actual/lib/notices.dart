@@ -13,7 +13,7 @@ const _noticeTypes = {
   'week': 'Resumen semanal',
 };
 const _noticeKey = 'sobremesa.notices.';
-bool _noticeAllowed(SharedPreferences p, String type, DateTime t) {
+bool _noticeAllowed(ProfilePreferences p, String type, DateTime t) {
   if (!(p.getBool('$_noticeKey$type') ?? true)) return false;
   final from = p.getInt('${_noticeKey}from'), to = p.getInt('${_noticeKey}to');
   if (from == null || to == null || from == to) return true;
@@ -160,7 +160,7 @@ class _NoticePage extends StatefulWidget {
 }
 
 class _NoticeState extends State<_NoticePage> {
-  SharedPreferences get p => widget.journal._preferences!;
+  ProfilePreferences get p => widget.journal._preferences!;
   Future<void> flag(String key, bool v) async {
     await p.setBool('$_noticeKey$key', v);
     if (mounted) setState(() {});

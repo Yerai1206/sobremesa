@@ -201,7 +201,7 @@ class _KitchenQuizState extends State<_KitchenQuiz> {
   static const draftKey = 'sobremesa.kitchenDraft.v1';
   final a = <String, String>{};
   final form = GlobalKey<FormState>();
-  SharedPreferences? prefs;
+  ProfilePreferences? prefs;
   Future<void> pending = Future.value();
   int step = 0, previewDay = 0;
   bool ready = false, saving = false, failed = false, tutorial = false;
@@ -222,7 +222,7 @@ class _KitchenQuizState extends State<_KitchenQuiz> {
 
   Future<void> restore() async {
     try {
-      prefs = await SharedPreferences.getInstance();
+      prefs = await ProfilePreferences.getInstance();
       final profile = widget.journal.kitchenProfile;
       a.addAll(profile);
       if (profile.isNotEmpty) step = 14;
@@ -255,7 +255,7 @@ class _KitchenQuizState extends State<_KitchenQuiz> {
     });
     pending = pending.then((_) async {
       try {
-        prefs ??= await SharedPreferences.getInstance();
+        prefs ??= await ProfilePreferences.getInstance();
         if (!await prefs!.setString(draftKey, raw)) throw StateError('draft');
         if (mounted && failed) setState(() => failed = false);
       } catch (_) {

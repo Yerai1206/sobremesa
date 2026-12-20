@@ -10,18 +10,30 @@ const _primaryLinks = [
 ];
 const _menuPages = [(2, 'Recetas'), (3, 'Planificar'), (4, 'Menú semanal')];
 
+class _ActionStrip extends StatelessWidget {
+  const _ActionStrip({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(spacing: 14, children: children),
+  );
+}
+
 class _MenuTabs extends StatelessWidget {
   const _MenuTabs(this.index, this.select);
   final int index;
   final ValueChanged<int> select;
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
     scrollDirection: Axis.horizontal,
     child: Row(
       children: [
         for (final (page, label) in _menuPages)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
             child: ChoiceChip(
               label: Text(label),
               selected: index == page,
@@ -76,26 +88,29 @@ class _NavigationTools extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 8),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        TextButton.icon(
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+    final compact = box.maxWidth < 560;
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 24, vertical: 6),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: _colors(context).outlineVariant))),
+      child: Row(children: [
+        _BrandLockup(compact: compact),
+        SizedBox(width: compact ? 12 : 28),
+        Expanded(flex: compact ? 4 : 7, child: OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft),
           onPressed: () => open(true),
           icon: const Icon(Icons.search),
           label: const Text('Buscar'),
-        ),
-        Flexible(
-          child: TextButton.icon(
-            onPressed: () => open(false),
-            icon: const _TableIcon('consejos'),
-            label: const Text('Asistente Sobremesa'),
-          ),
-        ),
-      ],
-    ),
-  );
+        )),
+        const SizedBox(width: 12),
+        Expanded(flex: compact ? 6 : 3, child: TextButton.icon(
+          onPressed: () => open(false),
+          icon: const _TableIcon('consejos'),
+          label: const Text('Asistente Sobremesa'),
+        )),
+      ]),
+    );
+  });
 }
 
 class _KitchenSheet extends StatefulWidget {

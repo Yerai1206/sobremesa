@@ -24,7 +24,7 @@ class _TablePage extends StatefulWidget {
 
 class _TableState extends State<_TablePage> {
   FoodJournal get j => widget.home.journal;
-  SharedPreferences get prefs => j._preferences!;
+  ProfilePreferences get prefs => j._preferences!;
   static const key = 'sobremesa.table.v1';
   late final Map data = jsonDecode(prefs.getString(key) ?? '{}');
   List list(String k) => data.putIfAbsent(k, () => []);

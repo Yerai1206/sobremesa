@@ -108,6 +108,18 @@ void main() {
 
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
+    final recipeField = find.text('Receta del menú · Receta libre');
+    await tester.tap(recipeField);
+    await tester.pumpAndSettle();
+    final search = find.widgetWithText(TextField, 'Buscar receta');
+    await tester.enterText(search, 'zzzzzzz');
+    await tester.pumpAndSettle();
+    expect(find.text('No se encontraron recetas'), findsOneWidget);
+    await tester.enterText(search, 'receta libre');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Receta libre'));
+    await tester.pumpAndSettle();
+    expect(recipeField, findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'Ensalada familiar');
     await tester.tap(
       find.descendant(

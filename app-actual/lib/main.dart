@@ -15,7 +15,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'calendar_export_stub.dart'
     if (dart.library.js_interop) 'calendar_export_web.dart';
 
-import 'package:shared_preferences/shared_preferences.dart';
+import 'data/profile_preferences.dart';
+part 'account_gate.dart';
 
 part 'nutrition.dart';
 part 'table.dart';
@@ -57,7 +58,7 @@ part 'kitchen_cover.dart';
 part 'home_dashboard.dart';
 part 'navigation.dart';
 
-void main() => runApp(const SobremesaApp());
+void main() => runApp(const AccountGate());
 
 class SobremesaShell extends StatefulWidget {
   const SobremesaShell({super.key});
@@ -277,10 +278,7 @@ class _SobremesaShellState extends State<SobremesaShell> {
                     labelType: width >= 1280
                         ? NavigationRailLabelType.none
                         : NavigationRailLabelType.all,
-                    leading: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 22),
-                      child: _BrandLockup(compact: width < 1280),
-                    ),
+                    leading: const SizedBox(height: 12),
                     selectedIndex: primary,
                     onDestinationSelected: select,
                     destinations: [
@@ -330,6 +328,31 @@ class _SobremesaShellState extends State<SobremesaShell> {
       },
     );
   }
+}
+
+class _WorkspaceColumns extends StatelessWidget {
+  const _WorkspaceColumns({required this.overview, required this.detail});
+  final List<Widget> overview, detail;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+    final wide = box.maxWidth >= 820 &&
+        MediaQuery.textScalerOf(context).scale(16) <= box.maxWidth / 42;
+    Widget column(List<Widget> items) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: items,
+    );
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(wide ? 32 : 16, 20, wide ? 32 : 16, 48),
+      child: wide && detail.isNotEmpty
+          ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(flex: 5, child: column(overview)),
+              const SizedBox(width: 32),
+              Expanded(flex: 6, child: column(detail)),
+            ])
+          : column([...overview, const SizedBox(height: 24), ...detail]),
+    );
+  });
 }
 
 class PageHeader extends StatelessWidget {
@@ -580,7 +603,7 @@ class _PlannerPageState extends State<PlannerPage> {
   final _alreadyReminded = <String>{};
   final meals = <MealPlan>[];
   DateTime _week = DateTime.now();
-  SharedPreferences? _plannerPrefs;
+  ProfilePreferences? _plannerPrefs;
   bool _browserNotices = browserAlertsGranted();
   @override
   void initState() {
@@ -592,7 +615,7 @@ class _PlannerPageState extends State<PlannerPage> {
 
   Future<void> _restore() async {
     try {
-      final preferences = await SharedPreferences.getInstance();
+      final preferences = await ProfilePreferences.getInstance();
       _plannerPrefs = preferences;
       _alreadyReminded.addAll(
         preferences.getStringList('sobremesa.reminded.v1') ?? [],
@@ -626,7 +649,7 @@ class _PlannerPageState extends State<PlannerPage> {
     _writing = true;
     final next = makeNext();
     try {
-      final preferences = await SharedPreferences.getInstance();
+      final preferences = _plannerPrefs!;
       final saved = await preferences.setString(
         _storageKey,
         jsonEncode(next.map((item) => item.toJson()).toList()),
@@ -670,13 +693,16 @@ class _PlannerPageState extends State<PlannerPage> {
       scrollable: true,
       content: SizedBox(width: 500, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('Elige una comida para cada día. Junta las recetas repetidas y cocínalas en una sesión.'),
-        DropdownButtonFormField<int>(initialValue: people, decoration: const InputDecoration(labelText: 'Personas'), items: [for (var n = 1; n <= 6; n++) DropdownMenuItem(value: n, child: Text('$n ${n == 1 ? 'persona' : 'personas'}'))], onChanged: (n) => refresh(() => people = n!)),
+        DropdownButtonFormField<int>(
+          menuMaxHeight: 360,
+          borderRadius: const BorderRadius.all(Radius.circular(16)),
+          initialValue: people, decoration: const InputDecoration(labelText: 'Personas'), items: [for (var n = 1; n <= 6; n++) DropdownMenuItem(value: n, child: Text('$n ${n == 1 ? 'persona' : 'personas'}'))], onChanged: (n) => refresh(() => people = n!)),
         const SizedBox(height: 12),
-        for (var i = 0; i < chosen.length; i++) DropdownButtonFormField<String>(
-          key: ValueKey('batch-$i-${chosen[i].id}'), initialValue: chosen[i].id, isExpanded: true,
-          decoration: InputDecoration(labelText: const ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'][i]),
-          items: [for (final recipe in available) DropdownMenuItem(value: recipe.id, child: Text(recipe.name, overflow: TextOverflow.ellipsis))],
-          onChanged: (id) => refresh(() => chosen[i] = available.firstWhere((r) => r.id == id)),
+        for (var i = 0; i < chosen.length; i++) _RecipePicker(
+          label: const ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'][i],
+          recipes: available,
+          selected: chosen[i].id,
+          onChanged: (recipe) => refresh(() => chosen[i] = recipe!),
         ),
         if (conflicts.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text('Revisa tus exclusiones: ${conflicts.join(', ')}. Cambia las recetas antes de usar este menú.', style: const TextStyle(color: Colors.red))),
         const SizedBox(height: 16),

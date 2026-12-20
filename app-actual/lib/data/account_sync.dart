@@ -43,6 +43,8 @@ class SobremesaAccount {
   final String publishableKey;
   final http.Client client;
   String? _access, _refresh, _user;
+  String? get userId => _user;
+  String profileName = '';
   bool get signedIn => _access != null;
   Future<dynamic> _request(
     String path,
@@ -71,10 +73,11 @@ class SobremesaAccount {
     _access = data['access_token'] as String;
     _refresh = data['refresh_token'] as String;
     _user = data['user']['id'] as String;
+    profileName = data['user']['user_metadata']?['display_name'] as String? ?? '';
   }
 
-  Future<void> register(String email, String password) async {
-    await _request('/auth/v1/signup', {'email': email, 'password': password});
+  Future<void> register(String email, String password, {String name = ''}) async {
+    await _request('/auth/v1/signup', {'email': email, 'password': password, 'data': {'display_name': name}});
   }
 
   Future<void> signIn(String email, String password) async => _session(

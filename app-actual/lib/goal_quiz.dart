@@ -230,6 +230,8 @@ class _GoalQuizState extends State<_GoalQuiz> {
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: DropdownButtonFormField<String>(
+                            menuMaxHeight: 360,
+                            borderRadius: const BorderRadius.all(Radius.circular(16)),
                             initialValue: answers[entry.key],
                             isExpanded: true,
                             decoration: InputDecoration(labelText: entry.key),
@@ -266,6 +268,8 @@ class _GoalQuizState extends State<_GoalQuiz> {
                   ),
                 ])
                   DropdownButtonFormField<String>(
+                    menuMaxHeight: 360,
+                    borderRadius: const BorderRadius.all(Radius.circular(16)),
                     initialValue: question.$1.startsWith('¿Qué')
                         ? obstacle
                         : routine,

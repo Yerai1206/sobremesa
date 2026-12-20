@@ -85,7 +85,7 @@ class _MenuCalendarState extends State<WeeklyPrepPage> {
   String span = 'Semana', signature = '';
   bool ready = false, failed = false, saving = false, initialized = false;
 
-  SharedPreferences get prefs => widget.journal._preferences!;
+  ProfilePreferences get prefs => widget.journal._preferences!;
   Map<String, String> get profile => widget.journal.kitchenProfile;
   String get settingsSignature => jsonEncode([
     profile,

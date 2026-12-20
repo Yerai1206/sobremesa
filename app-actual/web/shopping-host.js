@@ -3,6 +3,7 @@ window.sobremesaShopping = (snapshot, command) => new Promise(resolve => {
   panel.setAttribute('aria-label','Listas y presupuesto');
   panel.style.cssText='padding:0;border:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0';
   const frame=document.createElement('iframe');
+  frame.dataset.accountScope=JSON.parse(snapshot).accountScope;
   frame.title='Listas y presupuesto'; frame.src=new URL('compra/',document.baseURI);
   frame.style.cssText='width:100%;height:100%;border:0;display:block';
   frame.allow='clipboard-read; clipboard-write';

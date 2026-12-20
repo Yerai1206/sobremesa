@@ -75,6 +75,7 @@ Map<String, dynamic> _shoppingSnapshot(
   }
   final prefs = journal._preferences!;
   return {
+    'accountScope': prefs.scope,
     'tab': tab,
     'period': menu.periodTitle,
     'profile': journal.kitchenProfile,

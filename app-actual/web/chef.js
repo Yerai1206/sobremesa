@@ -1,5 +1,6 @@
 (() => {
   let audio, lock, awake=false, recognition, command='', status='', generation=0;
+  let profile='';
   const alarms=new Map();
   async function wake(){
     if(!awake || document.hidden || !navigator.wakeLock || lock)return;
@@ -9,7 +10,7 @@
     }catch{}
   }
   function beep(){
-    const option=k=>JSON.parse(localStorage.getItem('flutter.sobremesa.notices.'+k));
+    const option=k=>JSON.parse(localStorage.getItem('flutter.'+profile+'sobremesa.notices.'+k));
     const now=new Date(), minute=now.getHours()*60+now.getMinutes(),from=option('from'),to=option('to');
     if(option('timer')===false || (from!==null&&to!==null&&(from<to?minute>=from&&minute<to:from>to&&(minute>=from||minute<to))))return;
     if(!audio)return;
@@ -23,6 +24,7 @@
   document.addEventListener('visibilitychange',wake);
   window.sobremesaChef=(action,value)=>{
     try{switch(action){
+      case 'profile':profile=value;window.sobremesaProfile=value;window.refreshAppearance?.();break;
       case 'reset':for(const timer of alarms.values())clearTimeout(timer);alarms.clear();stopMic();window.speechSynthesis?.cancel();break;
       case 'unlock': audio??=new AudioContext();audio.resume().catch(()=>{});break;
       case 'wake': awake=true;wake();break;

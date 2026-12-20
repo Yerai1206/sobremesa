@@ -83,28 +83,17 @@ class _MealEditorState extends State<_MealEditor> {
               ),
               validator: _requiredText,
             ),
-            DropdownButtonFormField<String>(
-              initialValue: widget.recipes.any((item) => item.id == _recipeId)
-                  ? _recipeId
-                  : '',
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Receta del menú'),
-              items: [
-                const DropdownMenuItem(value: '', child: Text('Receta libre')),
-                for (final item in widget.recipes)
-                  DropdownMenuItem(
-                    value: item.id,
-                    child: Text(item.name, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: (value) {
-                _recipeId = value!.isEmpty ? null : value;
-                if (_title.text.trim().isEmpty && _recipeId != null) {
-                  _title.text = widget.recipes
-                      .firstWhere((item) => item.id == _recipeId)
-                      .name;
+            _RecipePicker(
+              label: 'Receta del menú',
+              recipes: widget.recipes,
+              selected: _recipeId,
+              allowFreeMeal: true,
+              onChanged: (recipe) => setState(() {
+                _recipeId = recipe?.id;
+                if (_title.text.trim().isEmpty && recipe != null) {
+                  _title.text = recipe.name;
                 }
-              },
+              }),
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
@@ -151,6 +140,8 @@ class _MealEditorState extends State<_MealEditor> {
               ),
             ),
             DropdownButtonFormField<int>(
+              menuMaxHeight: 360,
+              borderRadius: const BorderRadius.all(Radius.circular(16)),
               initialValue: _duration,
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'Duración'),
@@ -164,6 +155,8 @@ class _MealEditorState extends State<_MealEditor> {
               onChanged: (value) => _duration = value!,
             ),
             DropdownButtonFormField<int>(
+              menuMaxHeight: 360,
+              borderRadius: const BorderRadius.all(Radius.circular(16)),
               initialValue: _reminder,
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'Recordatorio'),
@@ -346,3 +339,107 @@ Future<void> _eventActions(
     ),
   ),
 );
+
+class _RecipePicker extends StatelessWidget {
+  const _RecipePicker({
+    required this.label,
+    required this.recipes,
+    required this.selected,
+    required this.onChanged,
+    this.allowFreeMeal = false,
+  });
+
+  final String label;
+  final List<Recipe> recipes;
+  final String? selected;
+  final bool allowFreeMeal;
+  final ValueChanged<Recipe?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final current = recipes.where((r) => r.id == selected).firstOrNull;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: OutlinedButton(
+        onPressed: () async {
+          var query = '';
+          final choice = await showDialog<String>(
+            context: context,
+            builder: (dialog) => StatefulBuilder(
+              builder: (context, refresh) {
+                final matches = recipes
+                    .where((r) => r.name.toLowerCase().contains(query))
+                    .toList();
+                final free = allowFreeMeal && 'receta libre'.contains(query);
+                return AlertDialog(
+                  title: Text(label),
+                  content: SizedBox(
+                    width: 440,
+                    height: 380,
+                    child: Column(
+                      children: [
+                        TextField(
+                          decoration: const InputDecoration(
+                            labelText: 'Buscar receta',
+                            prefixIcon: Icon(Icons.search),
+                          ),
+                          onChanged: (text) =>
+                              refresh(() => query = text.trim().toLowerCase()),
+                        ),
+                        Expanded(
+                          child: matches.isEmpty && !free
+                              ? const Center(
+                                  child: Text('No se encontraron recetas'),
+                                )
+                              : ListView.builder(
+                                  itemCount: matches.length + (free ? 1 : 0),
+                                  itemBuilder: (context, i) {
+                                    final recipe = free && i == 0
+                                        ? null
+                                        : matches[i - (free ? 1 : 0)];
+                                    final active = current?.id == recipe?.id;
+                                    return ListTile(
+                                      title: Text(
+                                        recipe?.name ?? 'Receta libre',
+                                      ),
+                                      selected: active,
+                                      trailing: active
+                                          ? const Icon(Icons.check)
+                                          : null,
+                                      onTap: () => Navigator.pop(
+                                        dialog,
+                                        recipe?.id ?? '',
+                                      ),
+                                    );
+                                  },
+                                ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialog),
+                      child: const Text('Cancelar'),
+                    ),
+                  ],
+                );
+              },
+            ),
+          );
+          if (choice != null && context.mounted) {
+            onChanged(recipes.where((r) => r.id == choice).firstOrNull);
+          }
+        },
+        child: Row(
+          children: [
+            Expanded(
+              child: Text('$label · ${current?.name ?? "Receta libre"}'),
+            ),
+            const Icon(Icons.expand_more),
+          ],
+        ),
+      ),
+    );
+  }
+}

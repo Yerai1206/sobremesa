@@ -239,7 +239,7 @@ class _PantryPageState extends State<PantryPage> {
   List<Map<String, dynamic>> ledger = [];
   Set<String> savedSpaces = {};
   bool _adding = false;
-  SharedPreferences? _preferences;
+  ProfilePreferences? _preferences;
   bool _loading = true, _saving = false, _expiring = false;
   PantryGroup? _group;
   String? _location;
@@ -262,7 +262,7 @@ class _PantryPageState extends State<PantryPage> {
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await ProfilePreferences.getInstance();
       final raw = prefs.getString(_storageKey);
       final decoded = raw == null ? null : jsonDecode(raw);
       final items = decoded == null
@@ -1077,6 +1077,8 @@ class _PantryEditorState extends State<_PantryEditor> {
               ],
             ),
             DropdownButtonFormField<String>(
+              menuMaxHeight: 360,
+              borderRadius: const BorderRadius.all(Radius.circular(16)),
               key: ValueKey(location),
               initialValue: location,
               decoration: const InputDecoration(labelText: 'Ubicación'),
@@ -1120,6 +1122,8 @@ class _PantryEditorState extends State<_PantryEditor> {
               onChanged: (v) => minimum = _decimal(v),
             ),
             DropdownButtonFormField<bool>(
+              menuMaxHeight: 360,
+              borderRadius: const BorderRadius.all(Radius.circular(16)),
               initialValue: bestBefore,
               decoration: const InputDecoration(
                 labelText: 'Tipo de fecha del envase',
@@ -1151,6 +1155,8 @@ class _PantryEditorState extends State<_PantryEditor> {
               ),
             ),
             DropdownButtonFormField<PantryGroup>(
+              menuMaxHeight: 360,
+              borderRadius: const BorderRadius.all(Radius.circular(16)),
               key: ValueKey(_group),
               initialValue: _group,
               isExpanded: true,
@@ -1194,6 +1200,8 @@ class _PantryEditorState extends State<_PantryEditor> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: DropdownButtonFormField<String>(
+                    menuMaxHeight: 360,
+                    borderRadius: const BorderRadius.all(Radius.circular(16)),
                     initialValue: _unit,
                     isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Unidad'),

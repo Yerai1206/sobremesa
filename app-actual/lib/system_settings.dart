@@ -1,6 +1,6 @@
 part of 'main.dart';
 
-SharedPreferences? _systemPrefs;
+ProfilePreferences? _systemPrefs;
 const _settings = 'sobremesa.settings.';
 String _secondaryPrice(num cents) {
   final unit = _systemPrefs?.getString('${_settings}currency') ?? 'EUR';
@@ -22,7 +22,7 @@ String _stockDisplay(PantryItem i) {
       : g)} $unit';
 }
 
-Map<String, Object?> _personalExport(SharedPreferences p) => {
+Map<String, Object?> _personalExport(ProfilePreferences p) => {
   'version': 1,
   'exportedAt': DateTime.now().toUtc().toIso8601String(),
   'local': {
@@ -30,7 +30,7 @@ Map<String, Object?> _personalExport(SharedPreferences p) => {
       if (k.startsWith('sobremesa.') && !k.startsWith('sobremesa.auth.') && !k.startsWith('sobremesa.sync.') && !k.startsWith('sobremesa.backup.'))
         k: p.get(k),
   },
-  'shopping': shoppingStorage(),
+  'shopping': shoppingStorage(p.scope),
 };
 
 class _SystemSettings extends StatefulWidget {
@@ -42,7 +42,7 @@ class _SystemSettings extends StatefulWidget {
 
 class _SettingsState extends State<_SystemSettings> {
   FoodJournal get j => widget.shell._journal;
-  SharedPreferences get p => j._preferences!;
+  ProfilePreferences get p => j._preferences!;
   String tr(String es, String en) =>
       p.getString('${_settings}language') == 'en' ? en : es;
   String option(String key, String fallback) =>
@@ -57,10 +57,15 @@ class _SettingsState extends State<_SystemSettings> {
     String label,
     Map<String, String> values,
     String fallback,
-  ) => ListTile(
-    title: Text(label),
-    trailing: DropdownButton<String>(
-      value: option(key, fallback),
+  ) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+    child: DropdownButtonFormField<String>(
+      decoration: InputDecoration(labelText: label),
+      isExpanded: true,
+      menuMaxHeight: 360,
+      borderRadius: const BorderRadius.all(Radius.circular(16)),
+      key: ValueKey('$key/${option(key, fallback)}'),
+      initialValue: option(key, fallback),
       items: [
         for (final e in values.entries)
           DropdownMenuItem(value: e.key, child: Text(e.value)),
@@ -117,7 +122,7 @@ class _SettingsState extends State<_SystemSettings> {
         in p.getKeys().where((k) => k.startsWith('sobremesa.')).toList()) {
       if (!await p.remove(k)) throw StateError('Borrado incompleto');
     }
-    clearShoppingStorage();
+    clearShoppingStorage(p.scope);
     chefDevice('reset');
     if (!mounted) return;
     Navigator.of(context).popUntil((r) => r.isFirst);
@@ -133,6 +138,7 @@ class _SettingsState extends State<_SystemSettings> {
     appBar: AppBar(title: Text(tr('Ajustes', 'Settings'))),
     body: ListView(
       children: [
+        if (context.findAncestorStateOfType<_AccountGateState>() case final gate?) ListTile(leading: const Icon(Icons.logout), title: const Text('Cerrar sesión'), onTap: gate.logout),
         ListTile(
           title: Text(
             tr(
@@ -209,8 +215,8 @@ class _SettingsState extends State<_SystemSettings> {
               padding: const EdgeInsets.all(16),
               child: Text(
                 tr(
-                  'Puedes usar Sobremesa como invitado. El historial está en Inicio → Mi actividad. Exporta una copia antes de borrar tus datos.',
-                  'Use Sobremesa as a guest. Find your history under Inicio → Mi actividad. Export a copy before deleting your data.',
+                  'Tu perfil se abre al iniciar sesión. El historial está en Inicio → Mi actividad. Exporta una copia antes de borrar tus datos.',
+                  'Sign in to open your profile. Find your history under Inicio → Mi actividad. Export a copy before deleting your data.',
                 ),
               ),
             ),

@@ -6,7 +6,12 @@ const day=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.ge
 const today=()=>day(new Date());
 const example=new URLSearchParams(location.search).has('ejemplo');
 // Example records live only in this page, including its initial budget.
-const shopStorage=example ? {getItem:()=>null,setItem:()=>{}} : window.localStorage;
+const scope=window.frameElement?.dataset.accountScope;
+if(!example && !scope){location.replace('../');throw new Error('Inicia sesión');}
+const shopStorage={
+  getItem:k=>example?null:localStorage.getItem(scope+k),
+  setItem:(k,v)=>{if(!example)localStorage.setItem(scope+k,v);}
+};
 const prefix='sobremesa.compra.v1:';
 const device=shopStorage.getItem('sobremesa.compra.device')||crypto.randomUUID();
 shopStorage.setItem('sobremesa.compra.device',device);
@@ -27,12 +32,12 @@ function merge(r,persist=true){
   if(persist)shopStorage.setItem(prefix+k,JSON.stringify(r));
   records.set(k,r);clock=Math.max(clock,r.rev);return true;
 }
-for(const k of Object.keys(shopStorage).filter(k=>k.startsWith(prefix)))merge(JSON.parse(shopStorage.getItem(k)),false);
+for(const k of Object.keys(localStorage).filter(k=>!example && k.startsWith(scope+prefix)).map(k=>k.slice(scope.length)))merge(JSON.parse(shopStorage.getItem(k)),false);
 function put(kind,id,value){
   const r={kind,id,value,rev:clock+1,author:writer};merge(r);
   window.dispatchEvent(new CustomEvent('shopping-change',{detail:r}));
 }
-window.addEventListener('storage',e=>{if(!example&&e.key?.startsWith(prefix)&&e.newValue&&merge(JSON.parse(e.newValue),false))render();});
+window.addEventListener('storage',e=>{if(!example&&e.key?.startsWith(scope+prefix)&&e.newValue&&merge(JSON.parse(e.newValue),false))render();});
 const get=(kind,id)=>records.get(key(kind,id))?.value;
 const all=kind=>Array.from(records.values()).filter(r=>r.kind===kind&&!r.value.deleted);
 if(!get('list','weekly'))put('list','weekly',{name:'Compra semanal'});

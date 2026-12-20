@@ -314,6 +314,8 @@ class _ChefState extends State<_ChefPage> {
                   'Se descontarán los ingredientes marcados con existencias en gramos o kilos (${dish.used.length} marcados).',
                 ),
                 DropdownButton<int>(
+                  menuMaxHeight: 360,
+                  borderRadius: const BorderRadius.all(Radius.circular(16)),
                   value: served,
                   isExpanded: true,
                   items: [
@@ -713,6 +715,8 @@ class _ChefState extends State<_ChefPage> {
                     ListTile(
                       title: const Text('Raciones totales'),
                       trailing: DropdownButton<int>(
+                        menuMaxHeight: 360,
+                        borderRadius: const BorderRadius.all(Radius.circular(16)),
                         value: dish.portions,
                         items: [
                           for (
@@ -731,6 +735,8 @@ class _ChefState extends State<_ChefPage> {
                         'Repite la preparación en tandas iguales.',
                       ),
                       trailing: DropdownButton<int>(
+                        menuMaxHeight: 360,
+                        borderRadius: const BorderRadius.all(Radius.circular(16)),
                         value: dish.batches,
                         items: [
                           for (var n = 1; n <= dish.portions; n++)

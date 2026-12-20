@@ -186,6 +186,8 @@ class _PlanPicker extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           DropdownButtonFormField<EatingPlan>(
+            menuMaxHeight: 360,
+            borderRadius: const BorderRadius.all(Radius.circular(16)),
             initialValue: journal.eatingPlan,
             isExpanded: true,
             items: [
