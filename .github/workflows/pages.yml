@@ -67,9 +67,14 @@ jobs:
         id: pages
       - run: flutter test --reporter expanded
         working-directory: app-actual
-      - name: Comprobar configuración de cuentas
-        run: test -n "$SUPABASE_URL" && test -n "$SUPABASE_PUBLISHABLE_KEY"
-      - run: flutter build web --release --dart-define="SUPABASE_URL=$SUPABASE_URL" --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY" --base-href "${BASE_PATH%/}/"
+      - name: Compilar la web con cuentas o la vista previa local
+        run: |
+          if [[ -z "$SUPABASE_URL" && -z "$SUPABASE_PUBLISHABLE_KEY" ]]; then
+            flutter build web --release --target lib/preview.dart --base-href "${BASE_PATH%/}/"
+          else
+            test -n "$SUPABASE_URL" && test -n "$SUPABASE_PUBLISHABLE_KEY" || exit 1
+            flutter build web --release --dart-define="SUPABASE_URL=$SUPABASE_URL" --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY" --base-href "${BASE_PATH%/}/"
+          fi
         working-directory: app-actual
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
