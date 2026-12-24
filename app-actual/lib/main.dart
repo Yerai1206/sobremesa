@@ -270,9 +270,11 @@ class _SobremesaShellState extends State<SobremesaShell> {
         return Scaffold(
           backgroundColor: _colors(context).surface,
           body: SafeArea(
-            child: Column(
+            child: Row(children: [
+              if (width >= _HomeStyle.desktop) _KitchenSidebar(this),
+              Expanded(key: const ValueKey('shell-content'), child: Column(
               children: [
-                _NavigationTools(state: this, inShell: true),
+                _NavigationTools(state: this, inShell: true, sidebar: width >= _HomeStyle.desktop),
                 Expanded(
                   key: const ValueKey('main-pages'),
                   child: Material(
@@ -297,7 +299,7 @@ class _SobremesaShellState extends State<SobremesaShell> {
                   ),
                 ),
               ],
-            ),
+            )),]),
           ),
           bottomNavigationBar: wide
               ? null
@@ -477,21 +479,7 @@ class HomePage extends StatelessWidget {
   final VoidCallback? onRecipe;
   final VoidCallback onDaily, onCompare, onQuiz;
   @override
-  Widget build(BuildContext context) => _HomeDashboard(home: this, header: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (onPersonalize != null) Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Card(margin: EdgeInsets.zero, child: ListTile(
-          leading: const _TableIcon('menu'), title: const Text('Personalizar mi mesa'),
-          subtitle: const Text('Prepara tu primer menú con tus gustos y horarios.'),
-          trailing: const Icon(Icons.chevron_right), onTap: onPersonalize))),
-      Padding(
-        padding: EdgeInsets.zero,
-        child: Wrap(spacing: 16, runSpacing: 12, children: [
-          OutlinedButton.icon(onPressed: onCompare, icon: const _TableIcon('super'), label: const Text('Comparar supermercados')),
-          if(journal.counting) TextButton.icon(onPressed: onQuiz, icon: const Icon(Icons.tune, size: 18), label: Text(target == null ? 'Descubrir mi objetivo' : 'Revisar mi objetivo')),
-        ]),
-      ),
-    ]), board: Padding(
+  Widget build(BuildContext context) => _HomeDashboard(home: this, board: Padding(
         padding: const EdgeInsets.only(top: 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

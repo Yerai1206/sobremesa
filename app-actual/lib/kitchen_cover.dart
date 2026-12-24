@@ -39,16 +39,24 @@ class _KitchenHeading extends StatelessWidget {
       children: [
         Text(
           '${weekdays[now.weekday - 1]}, ${now.day} de ${months[now.month - 1]}',
+          style: TextStyle(
+            color: _colors(context).secondary,
+            fontWeight: FontWeight.w600,
+          ),
         ),
-        Text('$greeting, $name'),
+        const SizedBox(height: 4),
+        Text(
+          '$greeting, $name',
+          style: TextStyle(color: _colors(context).onSurfaceVariant),
+        ),
         const SizedBox(height: 8),
         Text(
           '¿Qué cocinamos hoy?',
           style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-            fontSize: MediaQuery.sizeOf(context).width < 600 ? 30 : 40,
+            fontSize: MediaQuery.sizeOf(context).width < 600 ? 26 : 40,
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
       ],
     );
   }

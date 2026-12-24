@@ -41,7 +41,7 @@ void main() {
     }
 
     for (final entry in {
-      '¡Comer ahora!': 'Comer sobras',
+      'Comer ahora': 'Comer sobras',
       'Nuestro hogar': 'Crear un hogar',
       'Comidas familiares': 'Programar una comida',
       'Modo sobremesa': 'Guardar favorita',

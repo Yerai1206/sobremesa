@@ -1,13 +1,9 @@
 part of 'main.dart';
 
 class _HomeDashboard extends StatefulWidget {
-  const _HomeDashboard({
-    required this.home,
-    required this.header,
-    required this.board,
-  });
+  const _HomeDashboard({required this.home, required this.board});
   final HomePage home;
-  final Widget header, board;
+  final Widget board;
   @override
   State<_HomeDashboard> createState() => _HomeDashboardState();
 }
@@ -17,9 +13,9 @@ class _HomeDashboardState extends State<_HomeDashboard> {
     'meal': 'Próxima comida',
     'budget': 'Presupuesto restante',
     'diners': 'Comensales de hoy',
-    'expiry': 'Avisos de la nevera',
     'ideas': '¿Qué puedo cocinar?',
     'basket': 'Lista de compra',
+    'expiry': 'Avisos de la nevera',
     'nutrition': 'Resumen nutricional',
     'board': 'Tablero de recetas',
   };
@@ -222,25 +218,268 @@ class _HomeDashboardState extends State<_HomeDashboard> {
         ),
       ),
     );
-    if (mounted && result != null)
-      {await save(() => prefs.setStringList(key, result)); if(mounted) home.journal.refreshDay();}
+    if (mounted && result != null) {
+      await save(() => prefs.setStringList(key, result));
+      if (mounted) home.journal.refreshDay();
+    }
   }
 
-  Widget tile(IconData icon, String title, String detail, VoidCallback tap) =>
-      Card(
-        margin: EdgeInsets.zero,
-        child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 20,
-            vertical: 8,
+  Widget tile(
+    IconData icon,
+    String title,
+    String detail,
+    String action,
+    VoidCallback tap,
+  ) {
+    final colors = _colors(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: tap,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              Row(
+                spacing: 12,
+                children: [
+                  Icon(icon, color: colors.secondary, size: 22),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: Theme.of(context).textTheme.titleMedium,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                spacing: 12,
+                children: [
+                  Expanded(
+                    child: Text(
+                      detail,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: _HomeStyle.numbers.copyWith(
+                        color: colors.onSurfaceVariant,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    action,
+                    style: TextStyle(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-          leading: Icon(icon, color: _colors(context).primary),
-          title: Text(title),
-          subtitle: Text(detail),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: tap,
         ),
-      );
+      ),
+    );
+  }
+
+  Widget controls(double width) {
+    final colors = _colors(context);
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final roomy = width >= 760 * scale;
+    final style = TextButton.styleFrom(
+      shape: _HomeStyle.control,
+      foregroundColor: colors.onSurfaceVariant,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    );
+    final setup = OutlinedButton(
+      style: style,
+      onPressed: home.onPersonalize,
+      child: const Text('Configurar menú'),
+    );
+    final intro = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Personalizar mi mesa',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        Text(
+          'Prepara tu primer menú con tus gustos y horarios.',
+          style: TextStyle(color: colors.onSurfaceVariant),
+        ),
+      ],
+    );
+    final actions = [
+      OutlinedButton.icon(
+        style: style,
+        onPressed: home.onCompare,
+        icon: const _TableIcon('super'),
+        label: const Text('Comparar supermercados'),
+      ),
+      if (home.journal.counting)
+        TextButton.icon(
+          style: style,
+          onPressed: home.onQuiz,
+          icon: const Icon(Icons.tune, size: 18),
+          label: Text(
+            home.target == null
+                ? 'Descubrir mi objetivo'
+                : 'Revisar mi objetivo',
+          ),
+        ),
+      TextButton.icon(
+        style: style,
+        onPressed: customize,
+        icon: const Icon(Icons.dashboard_customize_outlined, size: 18),
+        label: const Text('Personalizar inicio'),
+      ),
+    ];
+    final shortcuts = <(String, VoidCallback)>[
+      (
+        'Mi actividad',
+        () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => _ActivityPage(home)),
+        ),
+      ),
+      (
+        'Modos de cocina',
+        () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => _CookingModes(home, _ingredientCost),
+          ),
+        ),
+      ),
+      for (final (index, label) in [
+        'Comer ahora',
+        'Nuestro hogar',
+        'Comidas familiares',
+        'Modo sobremesa',
+      ].indexed)
+        (
+          label,
+          () async {
+            await Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => _TablePage(home, index, _ingredientCost),
+              ),
+            );
+            if (mounted) setState(() {});
+          },
+        ),
+    ];
+    final columns = width >= 960 * scale
+        ? 6
+        : width >= 480 * scale
+        ? 3
+        : 2;
+    return Column(
+      spacing: 12,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (home.onPersonalize != null)
+          Card(
+            margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: home.onPersonalize,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  spacing: 16,
+                  children: [
+                    if (width >= 480)
+                      IconTheme(
+                        data: IconThemeData(color: colors.secondary),
+                        child: const _TableIcon('menu'),
+                      ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 12,
+                        children: [intro, if (!roomy) setup],
+                      ),
+                    ),
+                    if (roomy) setup,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        if (roomy)
+          Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    for (final action in actions.take(actions.length - 1))
+                      Flexible(child: action),
+                  ],
+                ),
+              ),
+              actions.last,
+            ],
+          )
+        else if (width < 480)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 4,
+            children: [
+              actions.first,
+              Row(
+                children: [
+                  for (final action in actions.skip(1)) Expanded(child: action),
+                ],
+              ),
+            ],
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            alignment: WrapAlignment.spaceBetween,
+            children: actions,
+          ),
+        for (var i = 0; i < shortcuts.length; i += columns)
+          IntrinsicHeight(
+            child: Row(
+              spacing: 8,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (label, open) in shortcuts.skip(i).take(columns))
+                  Expanded(
+                    flex: 12 ~/ columns,
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: colors.onSurfaceVariant,
+                        backgroundColor: colors.surfaceContainerLow,
+                        side: BorderSide(color: colors.outlineVariant),
+                        shape: _HomeStyle.control,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 8,
+                        ),
+                      ),
+                      onPressed: open,
+                      child: Text(label, textAlign: TextAlign.center),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -276,7 +515,8 @@ class _HomeDashboardState extends State<_HomeDashboard> {
         : DateTime(now.year, now.month, now.day - now.weekday + 1);
     final spendKey =
         'sobremesa.home.spent.${monthly ? "month" : "week"}.${_dayKey(period)}';
-    final spent = (prefs.getInt(spendKey) ?? 0) + _receiptSpend(prefs, period, now);
+    final spent =
+        (prefs.getInt(spendKey) ?? 0) + _receiptSpend(prefs, period, now);
     final names = {
       home.displayName,
       ...home.journal.members,
@@ -287,92 +527,31 @@ class _HomeDashboardState extends State<_HomeDashboard> {
         .toList();
     final basket = home.journal.retailBasket.length;
     final cost = recipe == null ? null : _ingredientCost(recipe);
-    final photo = recipe == null ? null : _dishPhoto(recipe.id);
     final cards = <String, Widget>{
-      'meal': Card(
-        margin: EdgeInsets.zero,
-        color: _forest,
-        clipBehavior: Clip.antiAlias,
-        child: LayoutBuilder(builder: (context, box) {
-          final picture = photo == null ? null : Image.asset(photo, fit: BoxFit.cover, excludeFromSemantics: true);
-          final description = Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    meal == null
-                        ? 'Para cocinar hoy'
-                        : 'Próxima comida · ${_eventDate(meal.start!)}',
-                    style: const TextStyle(color: _paper),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    meal?.title ??
-                        recipe?.name ??
-                        'Planifica tu próxima comida',
-                    style: const TextStyle(
-                      fontFamily: 'Young Serif',
-                      fontSize: 28,
-                      height: 1.15,
-                      color: _paper,
-                    ),
-                  ),
-                  if (recipe != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        [
-                          if (recipe.minutes != null) '${recipe.minutes} min',
-                          '${recipe.servings} raciones',
-                          if (cost != null) '${_euros(cost)} aprox.',
-                        ].join(' · '),
-                        style: const TextStyle(color: _paper),
-                      ),
-                    ),
-                  const SizedBox(height: 16),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: _paper,
-                      foregroundColor: _forest,
-                    ),
-                    onPressed: recipe == null
-                        ? () => home.selectPage(3)
-                        : () => home.onChef(recipe),
-                    icon: const Icon(Icons.arrow_forward),
-                    label: Text(
-                      recipe == null
-                          ? 'Abrir planificador'
-                          : 'Empezar a cocinar',
-                    ),
-                  ),
-                ],
-              ),
-            );
-          if (picture != null && box.maxWidth >= 630) {
-            return IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Expanded(flex: 4, child: Stack(fit: StackFit.expand, children: [Positioned.fill(child: picture)])),
-              Expanded(flex: 5, child: description),
-            ]));
-          }
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (picture != null) SizedBox(height: 154, child: picture),
-            description,
-          ]);
-        }),
+      'meal': _MealFeature(
+        meal == null
+            ? 'Para cocinar hoy'
+            : 'Próxima comida · ${_eventDate(meal.start!)}',
+        meal?.title ?? recipe?.name ?? 'Planifica tu próxima comida',
+        recipe,
+        cost,
+        recipe == null ? () => home.selectPage(3) : () => home.onChef(recipe),
       ),
       'budget': tile(
         Icons.account_balance_wallet_outlined,
         'Presupuesto restante',
         budget == null
-            ? 'Configura tu presupuesto'
+            ? 'Sin presupuesto definido'
             : '${_euros((budget * 100).round() - spent)} de ${_euros(budget * 100)} · ${monthly ? "mes" : "semana"}',
-        home.onBudget ?? (budget == null ? home.editProfile : () => editSpend(spendKey)),
+        budget == null ? 'Configurar' : 'Revisar',
+        home.onBudget ??
+            (budget == null ? home.editProfile : () => editSpend(spendKey)),
       ),
       'diners': tile(
         Icons.people_outline,
         'Comensales de hoy',
         '${confirmed.length} de ${names.length} · ${confirmed.isEmpty ? "Pendiente de confirmar" : confirmed.join(", ")}',
+        'Confirmar',
         () => attendance(names, attendanceKey),
       ),
       if (item != null)
@@ -380,12 +559,14 @@ class _HomeDashboardState extends State<_HomeDashboard> {
           Icons.notification_important_outlined,
           '¡Que no se desperdicie!',
           '${item.name} · ${item.expiry == null ? "Revisión" : "Caducidad"} $when',
+          'Revisar',
           () => home.selectPage(1),
         ),
       'ideas': tile(
         Icons.restaurant_menu,
         '¿Qué puedo cocinar?',
         home.suggested?.name ?? 'Explora recetas para tu mesa',
+        'Ver recetas',
         () => home.selectPage(2),
       ),
       'basket': tile(
@@ -394,112 +575,294 @@ class _HomeDashboardState extends State<_HomeDashboard> {
         basket == 0
             ? 'Tu cesta está vacía'
             : '$basket ${basket == 1 ? "producto pendiente" : "productos pendientes"}',
+        'Ver lista',
         () => home.selectPage(6),
       ),
-      if(home.journal.counting) 'nutrition': tile(
-        Icons.pie_chart_outline,
-        'Calorías de hoy',
-        '${home.consumed.round()} kcal hoy${home.target == null ? "" : " · Objetivo ${home.target} kcal"}',
-        home.onDaily,
-      ),
+      if (home.journal.counting)
+        'nutrition': tile(
+          Icons.pie_chart_outline,
+          'Calorías de hoy',
+          '${home.consumed.round()} kcal hoy${home.target == null ? "" : " · Objetivo ${home.target} kcal"}',
+          'Ver detalle',
+          home.onDaily,
+        ),
       'board': widget.board,
     };
-    final shortcuts = <Widget>[
-          FilledButton.tonal(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _ActivityPage(home))), child: const Text('Mi actividad')),
-          FilledButton.tonal(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _CookingModes(home, _ingredientCost))), child: const Text('Modos de cocina')),
-          for(final (index,label) in ['¡Comer ahora!', 'Nuestro hogar','Comidas familiares','Modo sobremesa'].indexed)
-            FilledButton.tonal(onPressed: () async {
-              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _TablePage(home,index,_ingredientCost)));
-              if(mounted) setState(() {});
-            },child: Text(label)),
-    ];
+    final ids = order
+        .where((id) => !hidden.contains(id) && cards.containsKey(id))
+        .toList();
     return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+      padding: const EdgeInsets.only(top: 8, bottom: 40),
       children: [
-        LayoutBuilder(builder: (context, box) {
-          final wide = box.maxWidth >= MediaQuery.textScalerOf(context).scale(16) * 64;
-          final welcome = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _KitchenHeading(home.displayName, now), widget.header,
-          ]);
-          final kitchen = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Mi cocina', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 12),
-            if (wide) LayoutBuilder(builder: (context, space) {
-              final width = (space.maxWidth - 24) / 3;
-              return Wrap(spacing: 12, runSpacing: 12, children: [
-                for (final shortcut in shortcuts) SizedBox(width: width, child: shortcut),
-              ]);
-            })
-            else _ActionStrip(children: shortcuts),
-          ]);
-          if (wide) return Row(spacing: 32, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(child: welcome), Expanded(child: kitchen),
-          ]);
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            welcome, const SizedBox(height: 16), kitchen,
-          ]);
-        }),
-        const SizedBox(height: 24),
-        Row(children: [
-          Expanded(child: Text('Hoy en casa', style: Theme.of(context).textTheme.titleLarge)),
-          Flexible(flex: 2, child: Align(alignment: Alignment.centerRight, child: TextButton.icon(
-            onPressed: customize, icon: const Icon(Icons.dashboard_customize_outlined),
-            label: const Text('Personalizar inicio'),
-          ))),
-        ]),
-        const SizedBox(height: 12),
-        LayoutBuilder(
-          builder: (context, box) {
-              final ids = order.where((id) => !hidden.contains(id) && cards.containsKey(id)).toList();
-              bool full(String id) => box.maxWidth < 718 || id == 'meal' || id == 'board';
+        _HomeFrame(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+              bool full(String id) =>
+                  box.maxWidth < 680 * scale || id == 'meal' || id == 'board';
               final rows = <Widget>[];
               for (var i = 0; i < ids.length; i++) {
                 final id = ids[i];
-                if (rows.isNotEmpty) rows.add(const SizedBox(height: 20));
-                if (id == 'meal' && box.maxWidth >= 1000 && i + 2 < ids.length &&
-                    !full(ids[i + 1]) && !full(ids[i + 2])) {
-                  rows.add(Row(spacing: 20, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Expanded(flex: 3, child: cards[id]!),
-                    Expanded(flex: 2, child: Column(spacing: 16, crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [cards[ids[i + 1]]!, cards[ids[i + 2]]!])),
-                  ]));
-                  i += 2;
-                } else if (full(id)) {
+                if (full(id) || i + 1 == ids.length || full(ids[i + 1])) {
                   rows.add(cards[id]!);
                 } else {
-                  final paired = i + 1 < ids.length && !full(ids[i + 1]);
-                  if (!paired) {
-                    rows.add(cards[id]!);
-                    continue;
-                  }
-                  rows.add(IntrinsicHeight(child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(child: cards[id]!),
-                      const SizedBox(width: 20),
-                      Expanded(child: cards[ids[++i]]!),
-                    ],
-                  )));
+                  rows.add(
+                    SizedBox(
+                      height: box.maxWidth >= 960 * scale
+                          ? 48 + 72 * scale
+                          : 48 + 96 * scale,
+                      child: Row(
+                        spacing: _HomeStyle.gap,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(flex: 6, child: cards[id]!),
+                          Expanded(flex: 6, child: cards[ids[++i]]!),
+                        ],
+                      ),
+                    ),
+                  );
                 }
               }
-              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
-          },
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _KitchenHeading(home.displayName, now),
+                  controls(box.maxWidth),
+                  const SizedBox(height: 16),
+                  Column(
+                    spacing: _HomeStyle.gap,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: rows,
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ],
     );
   }
 }
 
-double? _recipeCost(FoodJournal journal, Recipe recipe) {
-    if (recipe.ingredients.isEmpty) return null;
-    var total = 0.0;
-    for (final ingredient in recipe.ingredients) {
-      final prices = journal.prices.where(
-        (p) => p.ingredient == _normalize(ingredient.name) && p.grams > 0,
-      );
-      if (prices.isEmpty) return null;
-      final unitPrices = prices.map((p) => p.cents / p.grams);
-      total += ingredient.grams * unitPrices.reduce((a, b) => a < b ? a : b);
-    }
-    return total;
+class _HomeStyle {
+  static const desktop = 1040.0;
+  static const gap = 16.0;
+  static const control = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(12)),
+  );
+  static const numbers = TextStyle(
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+}
+
+class _HomeFrame extends StatelessWidget {
+  const _HomeFrame({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: MediaQuery.sizeOf(context).width < 680 ? 16 : 24,
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1120),
+        child: child,
+      ),
+    ),
+  );
+}
+
+class _MealFeature extends StatelessWidget {
+  const _MealFeature(this.label, this.title, this.recipe, this.cost, this.open);
+  final String label, title;
+  final Recipe? recipe;
+  final double? cost;
+  final VoidCallback open;
+
+  Widget summary(Recipe dish) => Container(
+    decoration: BoxDecoration(
+      color: _paper.withValues(alpha: .09),
+      borderRadius: _HomeStyle.control.borderRadius,
+    ),
+    padding: const EdgeInsets.all(20),
+    child: DefaultTextStyle(
+      style: _HomeStyle.numbers.copyWith(
+        color: _paper,
+        fontSize: 15,
+        height: 1.35,
+        fontFamily: 'Sobremesa Sans',
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          Text(
+            dish.ingredients.isEmpty ? 'Preparación' : 'Ingredientes clave',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const Divider(height: 8, color: Colors.white24),
+          if (dish.ingredients.isEmpty)
+            Text(
+              dish.steps.trim().isEmpty ? dish.kind.label : dish.steps,
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+            ),
+          for (final ingredient in dish.ingredients.take(4))
+            Row(
+              spacing: 12,
+              children: [
+                Expanded(
+                  child: Text(
+                    ingredient.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Text('${_number(ingredient.grams)} g'),
+              ],
+            ),
+        ],
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final dish = recipe;
+    final photo = dish == null ? null : _dishPhoto(dish.id);
+    Widget meta(IconData icon, String value) => Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 8,
+      children: [
+        Icon(icon, color: _paper, size: 18),
+        Flexible(
+          child: Text(value, style: _HomeStyle.numbers.copyWith(color: _paper)),
+        ),
+      ],
+    );
+    final description = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xFFDCECD6),
+            fontWeight: FontWeight.w600,
+            letterSpacing: .5,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          title,
+          style: Theme.of(context).textTheme.headlineMedium
+              ?.copyWith(color: _paper),
+        ),
+        if (dish != null) ...[
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 20,
+            runSpacing: 8,
+            children: [
+              if (dish.minutes != null)
+                meta(Icons.schedule, '${dish.minutes} min'),
+              meta(
+                Icons.people_outline,
+                '${dish.servings} ${dish.servings == 1 ? "ración" : "raciones"}',
+              ),
+              if (cost != null)
+                meta(Icons.payments_outlined, '${_euros(cost!)} aprox.'),
+            ],
+          ),
+        ],
+        const SizedBox(height: 24),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: _paper,
+            foregroundColor: _forest,
+            shape: _HomeStyle.control,
+          ),
+          onPressed: open,
+          icon: const Icon(Icons.arrow_forward, size: 20),
+          label: Text(
+            dish == null ? 'Abrir planificador' : 'Empezar a cocinar',
+          ),
+        ),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        final wide = box.maxWidth >= 680;
+        final side = dish == null
+            ? const Center(
+                child: Icon(
+                  Icons.calendar_month_outlined,
+                  size: 80,
+                  color: Colors.white54,
+                ),
+              )
+            : photo == null
+            ? summary(dish)
+            : ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.asset(
+                  photo,
+                  fit: BoxFit.cover,
+                  excludeFromSemantics: true,
+                  errorBuilder: (_, __, ___) => summary(dish),
+                ),
+              );
+        return Material(
+          color: _forest,
+          borderRadius: BorderRadius.circular(24),
+          child: Padding(
+            padding: EdgeInsets.all(wide ? 32 : 20),
+            child: wide
+                ? IntrinsicHeight(
+                    child: Row(
+                      spacing: 32,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(flex: 7, child: description),
+                        Expanded(
+                          flex: 5,
+                          child: photo == null
+                              ? side
+                              : Stack(children: [Positioned.fill(child: side)]),
+                        ),
+                      ],
+                    ),
+                  )
+                : Column(
+                    spacing: 20,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      description,
+                      if (dish != null)
+                        if (photo != null)
+                          SizedBox(height: 180, child: side)
+                        else
+                          side,
+                    ],
+                  ),
+          ),
+        );
+      },
+    );
   }
+}
+
+double? _recipeCost(FoodJournal journal, Recipe recipe) {
+  if (recipe.ingredients.isEmpty) return null;
+  var total = 0.0;
+  for (final ingredient in recipe.ingredients) {
+    final prices = journal.prices.where(
+      (p) => p.ingredient == _normalize(ingredient.name) && p.grams > 0,
+    );
+    if (prices.isEmpty) return null;
+    final unitPrices = prices.map((p) => p.cents / p.grams);
+    total += ingredient.grams * unitPrices.reduce((a, b) => a < b ? a : b);
+  }
+  return total;
+}

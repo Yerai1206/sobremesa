@@ -92,7 +92,7 @@ class _TableState extends State<_TablePage> {
     appBar: AppBar(
       title: Text(
         [
-          '¡Comer ahora!',
+          'Comer ahora',
           'Nuestro hogar',
           'Comidas familiares',
           'Modo sobremesa',
