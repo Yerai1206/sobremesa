@@ -293,17 +293,9 @@ class _HomeDashboardState extends State<_HomeDashboard> {
         margin: EdgeInsets.zero,
         color: _forest,
         clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (photo != null)
-              Image.asset(
-                photo,
-                height: 170,
-                fit: BoxFit.cover,
-                excludeFromSemantics: true,
-              ),
-            Padding(
+        child: LayoutBuilder(builder: (context, box) {
+          final picture = photo == null ? null : Image.asset(photo, fit: BoxFit.cover, excludeFromSemantics: true);
+          final description = Padding(
               padding: const EdgeInsets.all(24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -356,9 +348,18 @@ class _HomeDashboardState extends State<_HomeDashboard> {
                   ),
                 ],
               ),
-            ),
-          ],
-        ),
+            );
+          if (picture != null && box.maxWidth >= 630) {
+            return IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(flex: 4, child: Stack(fit: StackFit.expand, children: [Positioned.fill(child: picture)])),
+              Expanded(flex: 5, child: description),
+            ]));
+          }
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (picture != null) SizedBox(height: 154, child: picture),
+            description,
+          ]);
+        }),
       ),
       'budget': tile(
         Icons.account_balance_wallet_outlined,
@@ -403,15 +404,7 @@ class _HomeDashboardState extends State<_HomeDashboard> {
       ),
       'board': widget.board,
     };
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
-          child: _KitchenHeading(home.displayName, now),
-        ),
-        widget.header,
-        Padding(padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),child: _ActionStrip(children: [
+    final shortcuts = <Widget>[
           FilledButton.tonal(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _ActivityPage(home))), child: const Text('Mi actividad')),
           FilledButton.tonal(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _CookingModes(home, _ingredientCost))), child: const Text('Modos de cocina')),
           for(final (index,label) in ['¡Comer ahora!', 'Nuestro hogar','Comidas familiares','Modo sobremesa'].indexed)
@@ -419,18 +412,42 @@ class _HomeDashboardState extends State<_HomeDashboard> {
               await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _TablePage(home,index,_ingredientCost)));
               if(mounted) setState(() {});
             },child: Text(label)),
-        ])),
-        Align(
-          alignment: Alignment.centerRight,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            child: TextButton.icon(
-              onPressed: customize,
-              icon: const Icon(Icons.dashboard_customize_outlined),
-              label: const Text('Personalizar inicio'),
-            ),
-          ),
-        ),
+    ];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+      children: [
+        LayoutBuilder(builder: (context, box) {
+          final wide = box.maxWidth >= MediaQuery.textScalerOf(context).scale(16) * 64;
+          final welcome = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _KitchenHeading(home.displayName, now), widget.header,
+          ]);
+          final kitchen = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('Mi cocina', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 12),
+            if (wide) LayoutBuilder(builder: (context, space) {
+              final width = (space.maxWidth - 24) / 3;
+              return Wrap(spacing: 12, runSpacing: 12, children: [
+                for (final shortcut in shortcuts) SizedBox(width: width, child: shortcut),
+              ]);
+            })
+            else _ActionStrip(children: shortcuts),
+          ]);
+          if (wide) return Row(spacing: 32, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: welcome), Expanded(child: kitchen),
+          ]);
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            welcome, const SizedBox(height: 16), kitchen,
+          ]);
+        }),
+        const SizedBox(height: 24),
+        Row(children: [
+          Expanded(child: Text('Hoy en casa', style: Theme.of(context).textTheme.titleLarge)),
+          Flexible(flex: 2, child: Align(alignment: Alignment.centerRight, child: TextButton.icon(
+            onPressed: customize, icon: const Icon(Icons.dashboard_customize_outlined),
+            label: const Text('Personalizar inicio'),
+          ))),
+        ]),
+        const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, box) {
               final ids = order.where((id) => !hidden.contains(id) && cards.containsKey(id)).toList();
@@ -439,7 +456,15 @@ class _HomeDashboardState extends State<_HomeDashboard> {
               for (var i = 0; i < ids.length; i++) {
                 final id = ids[i];
                 if (rows.isNotEmpty) rows.add(const SizedBox(height: 20));
-                if (full(id)) {
+                if (id == 'meal' && box.maxWidth >= 1000 && i + 2 < ids.length &&
+                    !full(ids[i + 1]) && !full(ids[i + 2])) {
+                  rows.add(Row(spacing: 20, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(flex: 3, child: cards[id]!),
+                    Expanded(flex: 2, child: Column(spacing: 16, crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [cards[ids[i + 1]]!, cards[ids[i + 2]]!])),
+                  ]));
+                  i += 2;
+                } else if (full(id)) {
                   rows.add(cards[id]!);
                 } else {
                   final paired = i + 1 < ids.length && !full(ids[i + 1]);
@@ -457,10 +482,7 @@ class _HomeDashboardState extends State<_HomeDashboard> {
                   )));
                 }
               }
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
-              );
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
           },
         ),
       ],

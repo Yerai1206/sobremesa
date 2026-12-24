@@ -37,21 +37,6 @@ class _KitchenHeading extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: MediaQuery.sizeOf(context).width < 680
-                    ? const _BrandLockup()
-                    : const SizedBox.shrink(),
-              ),
-            ),
-            const _AppearanceMenu(),
-          ],
-        ),
-        const SizedBox(height: 4),
-        const Divider(),
         Text(
           '${weekdays[now.weekday - 1]}, ${now.day} de ${months[now.month - 1]}',
         ),

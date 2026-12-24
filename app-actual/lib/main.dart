@@ -140,6 +140,9 @@ class _SobremesaShellState extends State<SobremesaShell> {
 
   Future<void> _openSavings(String tab) => _shoppingWorkspace(context, tab, _journal, _pantry.currentState, _menuCalendar.currentState);
 
+  int get _primaryIndex => _primaryPages.indexOf(switch(index) {3 || 4 => 2, 7 => 5, _ => index});
+  void _selectPrimary(int value) => _selectPage(value == 1 ? _lastMenuPage : _primaryPages[value]);
+
   void _selectPage(int page) {
     Navigator.of(context).popUntil((route) => route.isFirst);
     setState(() {
@@ -259,8 +262,7 @@ class _SobremesaShellState extends State<SobremesaShell> {
       builder: (context, viewport) {
         final width = viewport.maxWidth;
         final wide = width >= 680;
-        final primary = _primaryPages.indexOf(switch(index) {3 || 4 => 2, 7 => 5, _ => index});
-        void select(int value) => _selectPage(value == 1 ? _lastMenuPage : _primaryPages[value]);
+        final primary = _primaryIndex;
         final destinations = [
           for (final (name, label) in _primaryLinks)
             NavigationDestination(icon: _TableIcon(name), label: label),
@@ -268,33 +270,14 @@ class _SobremesaShellState extends State<SobremesaShell> {
         return Scaffold(
           backgroundColor: _colors(context).surface,
           body: SafeArea(
-            child: Row(
+            child: Column(
               children: [
-                if (wide)
-                  NavigationRail(
-                    scrollable: true,
-                    minExtendedWidth: 200,
-                    extended: width >= 1280,
-                    labelType: width >= 1280
-                        ? NavigationRailLabelType.none
-                        : NavigationRailLabelType.all,
-                    leading: const SizedBox(height: 12),
-                    selectedIndex: primary,
-                    onDestinationSelected: select,
-                    destinations: [
-                      for (final item in destinations)
-                        NavigationRailDestination(
-                          icon: item.icon,
-                          selectedIcon: item.selectedIcon,
-                          label: Text(item.label),
-                        ),
-                    ],
-                  ),
+                _NavigationTools(state: this, inShell: true),
                 Expanded(
                   key: const ValueKey('main-pages'),
                   child: Material(
                     color: _colors(context).surface,
-                    child: Column(children: [
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       if (primary == 1) _MenuTabs(index, _selectPage),
                       Expanded(child: IndexedStack(
                       index: index,
@@ -321,36 +304,84 @@ class _SobremesaShellState extends State<SobremesaShell> {
               : GestureDetector(
                   onHorizontalDragEnd: (details) {
                     final speed = details.primaryVelocity ?? 0;
-                    if (speed.abs() > 200) select((primary + (speed < 0 ? 1 : -1)).clamp(0, 4));
+                    if (speed.abs() > 200) _selectPrimary((primary + (speed < 0 ? 1 : -1)).clamp(0, 4));
                   },
-                  child: NavigationBar(selectedIndex: primary, onDestinationSelected: select, destinations: destinations)),
+                  child: NavigationBar(selectedIndex: primary, onDestinationSelected: _selectPrimary, destinations: destinations)),
         );
       },
     );
   }
 }
 
-class _WorkspaceColumns extends StatelessWidget {
-  const _WorkspaceColumns({required this.overview, required this.detail});
-  final List<Widget> overview, detail;
+class _AdaptiveFields extends StatelessWidget {
+  const _AdaptiveFields({required this.first, required this.second, this.trailingAction = false});
+  final Widget first, second;
+  final bool trailingAction;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-    final wide = box.maxWidth >= 820 &&
-        MediaQuery.textScalerOf(context).scale(16) <= box.maxWidth / 42;
-    Widget column(List<Widget> items) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: items,
-    );
+    if (box.maxWidth < MediaQuery.textScalerOf(context).scale(16) * 23) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        first, const SizedBox(height: 16), second,
+      ]);
+    }
+    return Row(children: [
+      Expanded(child: first), const SizedBox(width: 16),
+      if (trailingAction) second else Expanded(child: second),
+    ]);
+  });
+}
+
+class _WorkspaceColumns extends StatefulWidget {
+  const _WorkspaceColumns({required this.sections, this.frameSections = false});
+  final bool frameSections;
+  final List<(String, List<Widget>)> sections;
+
+  @override
+  State<_WorkspaceColumns> createState() => _WorkspaceColumnsState();
+}
+
+class _WorkspaceColumnsState extends State<_WorkspaceColumns> {
+  String? selected;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+    final sections = widget.sections.where((s) => s.$2.isNotEmpty).toList();
+    final active = sections.firstWhere((s) => s.$1 == selected, orElse: () => sections.first);
+    final unit = MediaQuery.textScalerOf(context).scale(16);
+    final compact = box.maxWidth < unit * 44;
+    Widget panel((String, List<Widget>) section) {
+      final content = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: section.$2);
+      if (!widget.frameSections) return KeyedSubtree(key: ValueKey(section.$1), child: content);
+      return Card(key: ValueKey(section.$1), margin: EdgeInsets.zero,
+        child: Padding(padding: EdgeInsets.all(compact ? 16 : 20), child: content));
+    }
+    if (compact) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: _ActionStrip(children: [
+            for (final section in sections)
+              ChoiceChip(label: Text(section.$1), selected: section == active,
+                onSelected: (_) => setState(() => selected = section.$1)),
+          ]),
+        ),
+        Expanded(child: SingleChildScrollView(
+          key: PageStorageKey(active.$1), padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          child: panel(active),
+        )),
+      ]);
+    }
+    final columns = sections.map(panel).toList();
+    if (columns.length == 3 && box.maxWidth < unit * 75) {
+      final middle = columns.removeAt(1);
+      columns[0] = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        columns.first, const SizedBox(height: 24), middle,
+      ]);
+    }
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(wide ? 32 : 16, 20, wide ? 32 : 16, 48),
-      child: wide && detail.isNotEmpty
-          ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(flex: 5, child: column(overview)),
-              const SizedBox(width: 32),
-              Expanded(flex: 6, child: column(detail)),
-            ])
-          : column([...overview, const SizedBox(height: 24), ...detail]),
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 40),
+      child: Row(spacing: 24, crossAxisAlignment: CrossAxisAlignment.start,
+        children: [for (final column in columns) Expanded(child: column)]),
     );
   });
 }
@@ -368,11 +399,8 @@ class PageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.fromLTRB(24, 20, 24, 8),
-    decoration: BoxDecoration(
-      color: _colors(context).primaryContainer,
-      borderRadius: BorderRadius.circular(16),
-    ),
-    padding: const EdgeInsets.all(24),
+    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: _colors(context).outlineVariant))),
+    padding: const EdgeInsets.only(bottom: 16),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -451,20 +479,20 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _HomeDashboard(home: this, header: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (onPersonalize != null) Padding(
-        padding: const EdgeInsets.fromLTRB(24, 6, 24, 12),
+        padding: const EdgeInsets.only(bottom: 12),
         child: Card(margin: EdgeInsets.zero, child: ListTile(
           leading: const _TableIcon('menu'), title: const Text('Personalizar mi mesa'),
           subtitle: const Text('Prepara tu primer menú con tus gustos y horarios.'),
           trailing: const Icon(Icons.chevron_right), onTap: onPersonalize))),
       Padding(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-        child: Wrap(spacing: 10, runSpacing: 8, children: [
+        padding: EdgeInsets.zero,
+        child: Wrap(spacing: 16, runSpacing: 12, children: [
           OutlinedButton.icon(onPressed: onCompare, icon: const _TableIcon('super'), label: const Text('Comparar supermercados')),
           if(journal.counting) TextButton.icon(onPressed: onQuiz, icon: const Icon(Icons.tune, size: 18), label: Text(target == null ? 'Descubrir mi objetivo' : 'Revisar mi objetivo')),
         ]),
       ),
-    ]), board:       Padding(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+    ]), board: Padding(
+        padding: const EdgeInsets.only(top: 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -495,7 +523,7 @@ class HomePage extends StatelessWidget {
                           const SizedBox(height: 8),
                           Text([recipe.kind.label, if (recipe.minutes != null) '${recipe.minutes} min'].join(' · ')),
                           const SizedBox(height: 8),
-                          Wrap(spacing: 8, children: [
+                          Wrap(spacing: 12, runSpacing: 12, children: [
                             TextButton(onPressed: () => openBoardRecipe(recipe), child: const Text('Ver receta')),
                             if (kIsWeb && _dishFilm(id) != null)
                               TextButton.icon(onPressed: _dishFilm(id), icon: const Icon(Icons.play_circle_outline, size: 20), label: const Text('Vídeo ilustrativo')),

@@ -232,7 +232,7 @@ class _SobremesaAppState extends State<SobremesaApp> {
         child: Material(child: Column(verticalDirection: VerticalDirection.up, children: [
           Expanded(child: child!),
           ValueListenableBuilder<bool>(valueListenable: routes.visible, builder: (context, visible, _) =>
-            visible ? SafeArea(bottom: false, child: FocusTraversalGroup(child: _NavigationTools(shell: shell))) : const SizedBox.shrink()),
+            visible ? SafeArea(bottom: false, child: FocusTraversalGroup(child: _NavigationTools(state: shell.currentState))) : const SizedBox.shrink()),
         ])));
     },
     home: SobremesaShell(key: shell),

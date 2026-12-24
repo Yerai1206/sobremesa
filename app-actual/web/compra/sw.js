@@ -1,4 +1,4 @@
-const cacheName='sobremesa-listas-4.4';
+const cacheName='sobremesa-listas-4.5';
 const shell=['./','./index.html','./compra.js','./comparador.js','./hogar.js','./compra.css'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(shell)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(Promise.all([self.clients.claim(),caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('sobremesa-listas-')&&k!==cacheName).map(k=>caches.delete(k))))])));

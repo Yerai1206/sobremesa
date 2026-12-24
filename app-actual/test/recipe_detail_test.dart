@@ -25,6 +25,16 @@ void main() {
     expect(find.text('0 de 4 pasos completados'), findsOneWidget);
     await tester.binding.setSurfaceSize(const Size(390, 844));
     await tester.pumpAndSettle();
+    final ingredientsTab = find.widgetWithText(ChoiceChip, 'Ingredientes');
+    await tester.tap(ingredientsTab);
+    await tester.pumpAndSettle();
+    expect(ingredient, findsOneWidget);
+    expect(preparation, findsNothing);
+    final stepsTab = find.widgetWithText(ChoiceChip, 'Preparación');
+    await tester.ensureVisible(stepsTab);
+    await tester.tap(stepsTab);
+    await tester.pumpAndSettle();
+    expect(preparation, findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.binding.setSurfaceSize(null);
     journal.dispose();

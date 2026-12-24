@@ -202,6 +202,12 @@ void main() {
         findsOneWidget,
       );
 
+      final preparationTab = find.widgetWithText(ChoiceChip, 'Preparación');
+      if (preparationTab.evaluate().isNotEmpty) {
+        await tester.ensureVisible(preparationTab);
+        await tester.tap(preparationTab);
+        await tester.pumpAndSettle();
+      }
       await tester.scrollUntilVisible(find.text('Comparar supermercados'), 240,
         scrollable: find.descendant(of: find.byType(RecipeDetailPage), matching: find.byType(Scrollable)).first);
 
@@ -248,7 +254,7 @@ void main() {
         scrollable: find.descendant(
           of: find.byType(HomePage),
           matching: find.byType(Scrollable),
-        ),
+        ).first,
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Calorías de hoy'));
@@ -269,7 +275,7 @@ void main() {
         scrollable: find.descendant(
           of: find.byType(HomePage),
           matching: find.byType(Scrollable),
-        ),
+        ).first,
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Calorías de hoy'));
@@ -365,7 +371,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1280, 850));
     await tester.pumpWidget(const SobremesaApp());
     await tester.pumpAndSettle();
-    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byKey(const ValueKey('top-destinations')), findsOneWidget);
     await tester.tap(find.text('Comparar supermercados'));
     await tester.pumpAndSettle();
     expect(find.text('Tu cesta'), findsOneWidget);

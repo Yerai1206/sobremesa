@@ -1,25 +1,117 @@
-:root{font:16px/1.45 system-ui,sans-serif;color:#233e33;background:#faf6ed;color-scheme:light}*{box-sizing:border-box}body{margin:0}header,main{max-width:850px;margin:auto;padding:16px 24px}header,.heading,.tools,nav,.line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,.heading{justify-content:space-between}header{border-bottom:1px solid #d5d9c8}button,input,select,textarea{font:inherit;color:inherit}button,select{cursor:pointer}button,select,input,textarea{border:1px solid #bdc5b7;border-radius:10px;background:#fffdf6;padding:8px 12px}button:hover{background:#e5ebdf}button:disabled{opacity:.55;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #718761}nav{margin:2px 0 18px}nav button[aria-current=true],button.primary{background:#304c39;color:white;border-color:#304c39}h1,h2,h3{font-family:Georgia,serif;line-height:1.15}h1{font-size:clamp(2rem,4vw,3rem);margin:12px 0}h2{font-size:1.45rem}h3{margin:18px 0 6px}.line{padding:10px 0;border-bottom:1px solid #d6dacd;flex-wrap:nowrap}.line label{flex:1;display:flex;align-items:center;gap:10px}.line input{width:20px;height:20px;accent-color:#405e3c}.line small{display:block;color:#526454}.line input:checked+span{text-decoration:line-through}progress{width:100%;height:8px;accent-color:#486d47}p{margin:12px 0}.tools{margin:12px 0}.metrics,.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:18px 0}.metrics{background:#e8ecdf;border-radius:16px;padding:18px}.metrics strong{display:block;font:600 1.5rem Georgia,serif;margin-top:3px}label:not(.line label){display:grid;gap:4px}small{font-size:.83rem}dialog{border:1px solid #bbc3b6;border-radius:16px;padding:22px;background:#faf6ed;color:inherit;width:min(480px,95vw);max-height:90dvh}dialog::backdrop{background:#14251e80}dialog label{margin:9px 0}input,select,textarea{min-width:0;max-width:100%}#status{font-weight:600}.meal{padding:10px 0;border-bottom:1px solid #d6dacd}.meal button{display:block;margin-top:5px}@media(max-width:500px){main,header{padding:12px}.line button{padding:6px}.line{gap:4px}.heading{align-items:flex-start}}
-#compare details{border-bottom:1px solid #d6dacd;padding:12px 0}#compare summary{cursor:pointer;font-weight:600}#compare details p{padding-left:12px;font-size:.94rem}#compareSource{max-width:65ch}
+@font-face {
+  font-family: "Young Serif";
+  src: url("../assets/assets/fonts/YoungSerif-Regular.ttf");
+  font-display: swap;
+}
+:root {
+  font: 16px/1.45 system-ui, sans-serif;
+  color-scheme: light;
+  --paper: #faf6ed;
+  --surface: #fffcf6;
+  --ink: #282c25;
+  --muted: #5c6055;
+  --forest: #294538;
+  --sage: #e6ebdf;
+  --line: #dcd5c6;
+  --gutter: clamp(16px, 2.4vw, 48px);
+  color: var(--ink);
+  background: var(--paper);
+}
+* { box-sizing: border-box }
+body { margin: 0 }
+[hidden] { display: none !important }
+header, main { padding-inline: var(--gutter) }
+header, .heading, .tools, nav, .line { display: flex; align-items: center; flex-wrap: wrap; gap: 16px }
+header { background: var(--surface); padding-block: 12px; border-bottom: 1px solid var(--line) }
+header nav { flex: 1 }
+header nav > button { flex: 1 }
+header #back { font-family: "Young Serif", Georgia, serif; color: var(--forest); border-color: transparent; background: transparent }
+header a { color: var(--forest); padding: 10px 6px }
+main { padding-block: 28px 48px }
+h1, h2, h3 { font-family: "Young Serif", Georgia, serif; font-weight: 400; line-height: 1.18 }
+h1 { margin: 0 0 24px; font-size: clamp(1.9rem, 3.2vw, 3rem); color: var(--forest) }
+h2 { font-size: 1.45rem; margin: 0 0 20px }
+h3 { font-size: 1.1rem; margin: 18px 0 6px }
+p { margin: 12px 0 }
+small { font-size: .86rem }
+button, input, select, textarea { font: inherit; color: inherit; border: 1px solid #bcbfb3; background: var(--surface) }
+button, select, input:not([type=checkbox]), textarea { min-height: 48px; padding: 9px 16px; border-radius: 12px }
+button, select { cursor: pointer }
+button { border-radius: 24px }
+button:hover { background: var(--sage) }
+button:disabled { opacity: .55; cursor: default }
+:focus-visible { outline: 3px solid #a55031; outline-offset: 2px }
+nav button { border-color: transparent; background: transparent }
+nav button[aria-current=true] { background: var(--sage); color: var(--forest); font-weight: 650 }
+button.primary { background: var(--forest); color: white; border-color: var(--forest) }
+.heading { justify-content: space-between }
+.heading h1, .heading h2 { margin: 0 }
+.tools, .grid, .metrics { margin: 20px 0 }
+.tools { gap: 12px 16px }
+.line { flex-wrap: nowrap; padding-block: 12px; border-bottom: 1px solid var(--line) }
+.line label { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; overflow-wrap: anywhere }
+.line input { width: 20px; height: 20px; flex: none; accent-color: var(--forest) }
+.line small { display: block; color: var(--muted) }
+.line input:checked+span { text-decoration: line-through }
+progress { width: 100%; height: 8px; accent-color: var(--forest) }
+.metrics, .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(150px,100%),1fr)); gap: 16px }
+.metrics { background: var(--sage); padding: 20px; border-radius: 16px }
+.metrics strong { display: block; margin-top: 6px; font: 1.55rem "Young Serif", Georgia, serif }
+label:not(.line label) { display: grid; gap: 6px }
+input, select, textarea { min-width: 0; max-width: 100% }
+dialog { border: 1px solid var(--line); border-radius: 20px; padding: 24px; background: var(--paper); color: inherit; width: min(480px,95vw); max-height: 90dvh }
+dialog::backdrop { background: #14251e80 }
+dialog label { margin-block: 14px }
+dialog :is(select,input:not([type=checkbox]),textarea) { width: 100% }
+#status { font-weight: 650 }
+#compare details, .meal { border-bottom: 1px solid var(--line); padding-block: 14px }
+#compare summary { cursor: pointer; font-weight: 650 }
+#compare details p { padding-left: 12px }
+#compareSource { max-width: 65ch }
+.meal small, .meal button { display: block; margin-top: 8px }
 
-button,select,input:not([type=checkbox]),textarea{min-height:48px;border-radius:16px}.tools,.metrics,.grid{gap:12px}.tools>button{flex:1 1 10rem}.metrics,.grid{margin-block:16px}.metrics{padding:16px}dialog label{margin-block:12px}dialog :is(select,input:not([type=checkbox]),textarea){width:100%}
-
-header,main{max-width:100%;padding-inline:clamp(16px,3vw,56px)}
-header{justify-content:flex-start;gap:16px;background:#fffdf6}
-header nav{margin:0;gap:12px}
-header #share{margin-inline-start:auto}
-main{padding-block:24px 48px}
-h1{margin:0 0 24px}
-.budget-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:24px}
-.budget-panel{padding:clamp(18px,2vw,32px);border:1px solid #d5d9c8;border-radius:20px;background:#fffdf6}
-.budget-panel h2{margin:0 0 20px}
-.summary{background:#e8ecdf}
-#figures{background:transparent;padding:0;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-#figures>div{border-top:1px solid #c5cfbd;padding-top:10px;overflow-wrap:anywhere}
-#figures>div:first-child strong{font-size:2rem;color:#294a36}
-#forecast{margin:20px 0}
-#simulation{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0}
-#spentHint{grid-column:1/-1}
-#simulation button{grid-column:1/-1;justify-self:start}
-#months p+p{border-top:1px solid #d5d9c8;padding-top:12px}
-@media(max-width:850px){.budget-layout{grid-template-columns:1fr}header nav{order:1;width:100%;flex-wrap:nowrap;overflow-x:auto;padding-block:4px}header nav>*{flex:none}header{gap:10px}}
-@media(max-width:520px){#figures{grid-template-columns:repeat(2,minmax(0,1fr))}.budget-layout{gap:16px}header #share{max-width:55%}}
+.budget-switch, #simulationBalance { display: none }
+.budget-layout { display: grid; grid-template-columns: 1.1fr 1fr 1fr; align-items: start; gap: 24px }
+.budget-panel { min-width: 0; padding: clamp(20px,2vw,32px); background: var(--surface); border: 1px solid var(--line); border-radius: 16px }
+.summary { grid-column: 1/-1; background: var(--forest); color: #fffaf0 }
+.summary .heading { margin-bottom: 24px }
+.summary button { background: var(--paper); color: var(--forest) }
+#figures { grid-template-columns: 1.3fr repeat(5,minmax(0,1fr)); padding: 0; margin: 0; background: transparent; align-items: stretch }
+#figures > div { min-width: 0; border-top: 1px solid #809486; padding-top: 14px; overflow-wrap: anywhere; font-size: .94rem }
+#figures > div:first-child strong { font-size: clamp(2rem,3vw,3rem) }
+#forecast { margin: 24px 0 0; color: #e1e9dc }
+#simulation { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 16px; margin: 0 }
+#simulation :is(small,output,button) { grid-column: 1/-1 }
+#spentHint { color: var(--muted) }
+#simulation button { justify-self: start }
+#months article + article { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px }
+#months h3 { margin: 0 0 10px; text-transform: capitalize }
+#months article div { display: flex; justify-content: space-between; gap: 16px; padding-block: 4px }
+#months article strong { text-align: right }
+#months small { display: block; margin-top: 6px; color: var(--muted) }
+@media (max-width: 1080px) {
+  .budget-layout { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  #ajustes { grid-row: span 2 }
+  #figures { grid-template-columns: repeat(3,minmax(0,1fr)) }
+}
+@media (max-width: 850px) {
+  header { gap: 8px; justify-content: space-between }
+  header nav, .budget-switch { gap: 10px; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; padding: 4px }
+  header nav { order: 1; flex: 1 1 100%; min-width: 0 }
+  nav > *, header nav > button { flex: none }
+}
+@media (max-width: 650px) {
+  main { padding-block: 20px 36px }
+  .budget-switch { display: flex; margin: 0 0 16px }
+  .budget-switch button { padding-inline: 12px }
+  .budget-layout { display: block }
+  .budget-panel { display: none }
+  #budget[data-view=saldo] #saldo, #budget[data-view=ajustes] #ajustes,
+  #budget[data-view=menu] #menu, #budget[data-view=historial] #historial, #simulationBalance { display: block }
+  #simulationBalance { font-weight: 650; color: var(--forest) }
+  #figures { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  #figures > div:first-child { grid-column: 1/-1 }
+  .line { display: grid; grid-template-columns: 1fr auto; gap: 12px }
+  .line button { justify-self: start }
+  #share { max-width: 55% }
+}

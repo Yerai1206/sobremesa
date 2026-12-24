@@ -188,6 +188,7 @@ function metrics(simulated){
   const monthly=$('period').value==='month',p=boundaries(monthly),limit=Math.round(Number($('limit').value)*100),people=Math.max(1,Number($('people').value)||1),real=actual(p.start,p.end,monthly);
   if(!simulated)$('spent').value=(real.spent/100).toFixed(2);
   const spent=Math.round(Number($('spent').value)*100),left=limit-spent;
+  $('simulationBalance').textContent='Saldo con estos ajustes · '+money(left);
   const planned=rows().filter(r=>!r.value.checked),box=$('figures');box.replaceChildren();
   for(const [name,value] of [['Presupuesto disponible',money(left)],['Presupuesto utilizado',limit?Math.round(spent/limit*100)+' %':'Sin límite'],['Presupuesto diario',money(limit/p.days)],['Por persona y día',money(limit/p.days/people)],['Compra prevista · lista activa',totalLabel(planned)],['Ingredientes consumidos',money(real.cooked)+(real.partial?' · parcial':'')]]){
     const cell=el('div',name);cell.append(el('strong',value));box.append(cell);
@@ -208,6 +209,7 @@ function renderBudget(){
     if(d.alternative&&!d.locked)line.append(button('Cambiar por '+d.alternative.name+' · ahorra '+money((d.cost-d.alternative.cost)*100*d.people),async()=>{await rpc({type:'replace',date:d.date,slot:d.slot,oldId:d.id,newId:d.alternative.id});render();}));
     meals.append(line);
   }
+  if (!meals.childElementCount) meals.append(el('p','Todavía no hay comidas planificadas.'));
   const months=$('months');months.replaceChildren();
   const dates=new Set([today().slice(0,7),...all('sale').map(r=>r.value.date.slice(0,7)),...all('stats').flatMap(r=>Object.keys(r.value.dates||{}).map(d=>d.slice(0,7)))]);
   const now=new Date();dates.add(day(new Date(now.getFullYear(),now.getMonth()-1,1)).slice(0,7));
@@ -216,8 +218,16 @@ function renderBudget(){
     const previousDate=new Date(Number(m.slice(0,4)),Number(m.slice(5,7))-2,1);
     const prior=day(previousDate).slice(0,7);
     const delta=v.spent-actual(prior+'-01',prior+'-31',true).spent;
-    months.append(el('p',m+' · Compras '+money(v.spent)+' · Ingredientes consumidos '+money(v.cooked)+(v.partial?' (parcial)':'')+
-      (dates.has(prior)?' · '+(delta>=0?'+':'')+money(delta)+' frente al mes anterior':'')));
+    const month = new Date(Number(m.slice(0,4)), Number(m.slice(5,7))-1, 1);
+    const entry = el('article');
+    entry.append(el('h3', month.toLocaleDateString('es-ES', {month:'long', year:'numeric'})));
+    for (const [label, amount] of [['Compras', money(v.spent)], ['Ingredientes consumidos', money(v.cooked)+(v.partial?' (parcial)':'')]]) {
+      const row = el('div', label);
+      row.append(el('strong', amount));
+      entry.append(row);
+    }
+    if (dates.has(prior)) entry.append(el('small',(delta>=0?'+':'')+money(delta)+' frente al mes anterior'));
+    months.append(entry);
   }
 }
 function render(){
@@ -267,6 +277,12 @@ async function checkout(expense=false){
 $('lists').onchange=()=>{active=$('lists').value;render();};
 on('add',()=>editRow());on('request',()=>editRow(null,true));on('create',()=>createList());on('template',()=>createList(true));on('confirm',()=>checkout());on('expense',()=>checkout(true));on('fromMenu',importMenu);
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();});
+document.querySelectorAll('.budget-switch button').forEach(button => {
+  button.onclick = () => {
+    $('budget').dataset.view = button.dataset.view;
+    for (const item of button.parentElement.children) item.setAttribute('aria-current', String(item === button));
+  };
+});
 $('simulation').oninput=e=>{
   if(e.target.id==='period'){
     const b=budget(), monthly=$('period').value==='month';

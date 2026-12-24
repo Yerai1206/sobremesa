@@ -56,10 +56,7 @@ void main() {
     for (final width in [820.0, 1440.0]) {
       await tester.binding.setSurfaceSize(Size(width, 900));
       await tester.pumpAndSettle();
-      expect(
-        tester.widget<NavigationRail>(find.byType(NavigationRail)).extended,
-        width >= 1280,
-      );
+      expect(find.byKey(const ValueKey('top-destinations')), findsOneWidget);
       expect(tester.state<ScrollableState>(list).position.pixels, position);
     }
   });
@@ -72,7 +69,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(const SobremesaApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Buscar'));
+    await tester.tap(find.byTooltip('Buscar'));
     await tester.pumpAndSettle();
     final input = find.widgetWithText(
       TextField,
@@ -86,7 +83,7 @@ void main() {
     await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.byType(ListTile)).first);
     await tester.pumpAndSettle();
     expect(find.byType(RecipeDetailPage), findsOneWidget);
-    await tester.tap(find.text('Asistente Sobremesa'));
+    await tester.tap(find.byKey(const ValueKey('Asistente Sobremesa')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Revisar mi nevera'));
     await tester.pumpAndSettle();

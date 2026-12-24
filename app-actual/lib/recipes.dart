@@ -459,7 +459,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
           ],
         ),
         body: _WorkspaceColumns(
-          overview: [
+          sections: [('Ficha', [
                 ClipRRect(borderRadius: BorderRadius.circular(24), child:
                   photo != null ? Image.asset(photo, height: 260, width: double.infinity, fit: BoxFit.cover) :
                   Container(height: 150, color: _colors(context).primaryContainer, child: Center(child: Image.asset('assets/branding/puchero.png', height: 110, excludeFromSemantics: true)))),
@@ -472,7 +472,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                   !widget.journal.counting?'${recipe.kind.label} · ${recipe.servings} raciones':'${recipe.kind.label} · ${recipe.servings} raciones · ${recipe.kcalPerServing.round()} kcal por ración',
                 ),
                 Wrap(
-                  spacing: 8,
+                  spacing: 12, runSpacing: 10,
                   children: [
                     if (recipe.minutes != null)
                       Chip(
@@ -499,8 +499,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                   const SizedBox(height: 6),
                   Text('Las cantidades de la lista se ajustan a las raciones. Las cantidades indicadas en los pasos corresponden a la receta original. La energía es aproximada y puede variar según los productos y la preparación.', style: TextStyle(color: _colors(context).onSurfaceVariant, height: 1.4)),
                 ])),
-          ],
-          detail: [
+          ]), ('Ingredientes', [
                 _RecipeBox(title: 'Ingredientes sobre la mesa', child: Column(children: [
                 for (final item in recipe.ingredients)
                   Column(children: [CheckboxListTile(
@@ -535,6 +534,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                   trailing: const Icon(Icons.open_in_new),
                   onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
                 ),
+          ]), ('Preparación', [
                 _RecipeBox(title: 'Manos a la cocina', child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   if (portions != original.servings) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('Usa las cantidades de la lista ajustada. Las cantidades escritas en las instrucciones originales o en el vídeo corresponden a ${original.servings} raciones.')),
                   Text('${_doneSteps.length} de ${steps.length} pasos completados', style: TextStyle(color: _colors(context).primary)),
@@ -580,7 +580,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                   icon: const Icon(Icons.shopping_cart_outlined),
                   label: const Text('Comparar supermercados'),
                 ),
-          ],
+          ])],
         ),
       );
     },

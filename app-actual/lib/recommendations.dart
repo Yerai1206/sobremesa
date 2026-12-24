@@ -157,7 +157,19 @@ class _EatNowState extends State<EatNowPage> {
                           selected: shelf == option,
                           onSelected: (_) => setState(() => shelf = option),
                         ),
-                      FilledButton.icon(
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  _AdaptiveFields(trailingAction: true, first: TextField(
+                    controller: _search,
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search),
+                      labelText: 'Buscar receta o ingrediente',
+                      hintText: 'Por ejemplo: pasta, tomate, salmón…',
+                      contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                    ),
+                    onChanged: (v) => setState(() => query = _normalize(v)),
+                  ), second: Align(alignment: Alignment.centerLeft, child: FilledButton.icon(
                         onPressed: () async {
                           await Navigator.of(context).push(MaterialPageRoute<void>(
                             builder: (_) => RecipeEditor(journal: journal),
@@ -172,20 +184,7 @@ class _EatNowState extends State<EatNowPage> {
                         },
                         icon: const Icon(Icons.add),
                         label: const Text('Nueva receta'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _search,
-                    decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.search),
-                      labelText: 'Buscar receta o ingrediente',
-                      hintText: 'Por ejemplo: pasta, tomate, salmón…',
-                      contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-                    ),
-                    onChanged: (v) => setState(() => query = _normalize(v)),
-                  ),
+                      ))),
                   const SizedBox(height: 24),
                   if (query.isEmpty && shelf == _RecipeShelf.today) ...[
                   Text(
@@ -202,36 +201,20 @@ class _EatNowState extends State<EatNowPage> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('Orden de las recetas', style: TextStyle(color: _colors(context).onSurface, fontSize: 18, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 16),
-                      LayoutBuilder(builder: (context, constraints) {
-                        final columns = constraints.maxWidth >= 760 ? 4 : constraints.maxWidth >= 340 ? 2 : 1;
-                        final width = (constraints.maxWidth - 16 * (columns - 1)) / columns;
-                        return Wrap(spacing: 16, runSpacing: 16, children: [
-                          for (final option in ['Para mí', 'Aprovechar despensa', if(journal.counting) 'Más ligero', 'Cocinar rápido'])
-                            SizedBox(width: width, child: ChoiceChip(
-                              label: SizedBox(width: double.infinity, child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 10),
-                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  Icon(switch (option) {
-                                    'Para mí' => Icons.auto_awesome_outlined,
-                                    'Aprovechar despensa' => Icons.kitchen_outlined,
-                                    'Más ligero' => Icons.eco_outlined,
-                                    _ => Icons.schedule_outlined,
-                                  }, color: goal == option ? const Color(0xFFF5D696) : _colors(context).primary, size: 22),
-                                  const SizedBox(height: 8),
-                                  Text(option, style: TextStyle(color: goal == option ? Colors.white : _colors(context).onSurface, fontWeight: FontWeight.w700, fontSize: 14)),
-                                ]),
-                              )),
-                              selected: goal == option,
-                              showCheckmark: false,
-                              selectedColor: _forest,
-                              backgroundColor: _colors(context).surface,
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                              side: BorderSide(color: goal == option ? _forest : _colors(context).outlineVariant),
-                              onSelected: (_) => setState(() => goal = option),
-                            )),
-                        ]);
-                      }),
+                      _ActionStrip(fill: true, children: [
+                        for (final (option, icon) in [
+                          ('Para mí', Icons.auto_awesome_outlined),
+                          ('Aprovechar despensa', Icons.kitchen_outlined),
+                          if (journal.counting) ('Más ligero', Icons.eco_outlined),
+                          ('Cocinar rápido', Icons.schedule_outlined),
+                        ])
+                          ChoiceChip(
+                            avatar: Icon(icon, size: 18),
+                            label: Align(alignment: Alignment.centerLeft, child: Text(option)),
+                            selected: goal == option,
+                            onSelected: (_) => setState(() => goal = option),
+                          ),
+                      ]),
                       const SizedBox(height: 14),
                       Text(switch (goal) {
                         'Más ligero' => 'Ordenamos por energía por ración. Valores aproximados.',
@@ -255,6 +238,7 @@ class _EatNowState extends State<EatNowPage> {
                     const Text(
                       'Aún faltan ingredientes. Desactiva el filtro para ver qué te falta.',
                     ),
+                  const SizedBox(height: 12),
                   Text('Momento sugerido · ${kind.label}'),
                   if (remaining != null)
                     Text(
@@ -382,10 +366,14 @@ class _RecipeOption extends StatelessWidget {
         children: [
           ListTile(
             contentPadding: const EdgeInsets.all(14),
-            leading: CircleAvatar(
+            leading: switch (_dishPhoto(recipe.id)) {
+              final String photo => ClipRRect(borderRadius: BorderRadius.circular(10),
+                child: Image.asset(photo, width: 52, height: 52, fit: BoxFit.cover, excludeFromSemantics: true)),
+              null => CircleAvatar(
               backgroundColor: _colors(context).primaryContainer,
               child: Icon(Icons.restaurant_menu, color: _colors(context).primary),
-            ),
+              ),
+            },
             title: Text(
               recipe.name,
               style: const TextStyle(fontWeight: FontWeight.w800),
@@ -395,11 +383,11 @@ class _RecipeOption extends StatelessWidget {
               child: Text(
                 [
                   detail ?? '${recipe.kcalPerServing.round()} kcal por ración',
-                  if (recipe.minutes != null) '${recipe.minutes} min',
-                  if (recipe.difficulty != null) recipe.difficulty!,
-                  if (recipe.tags.isNotEmpty) recipe.tags.join(' · '),
-                  'Ingredientes: ${recipe.ingredients.map((i) => i.name).join(', ')}',
-                ].join('\n'),
+                  [if (recipe.minutes != null) '${recipe.minutes} min',
+                    if (recipe.difficulty != null) recipe.difficulty!, ...recipe.tags].join(' · '),
+                  if (detail == null || !detail!.contains('\n'))
+                    recipe.ingredients.map((i) => i.name).join(', '),
+                ].where((line) => line.isNotEmpty).join('\n'),
               ),
             ),
             trailing: const Icon(Icons.chevron_right),

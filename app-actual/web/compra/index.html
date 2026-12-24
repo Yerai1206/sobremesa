@@ -7,18 +7,26 @@
 <div class="tools"><button class="primary" id="add">Añadir producto</button><button id="request">Solicitar producto</button></div>
 <div class="metrics"><div>Total estimado<strong id="total"></strong></div><div>Productos pendientes<strong id="pending"></strong></div></div>
 <button class="primary" id="confirm">Confirmar compra</button><p id="offline"></p></section>
-<section id="budget" hidden><h1>Presupuesto del hogar</h1><div class="budget-layout">
-<section class="budget-panel summary"><h2>Saldo del periodo</h2><div id="figures" class="metrics"></div><p id="forecast"></p>
-<button class="primary" id="expense">Registrar gasto real</button></section>
-<section class="budget-panel"><h2>Ajustar presupuesto</h2><form id="simulation" class="grid">
+<section id="budget" hidden data-view="saldo">
+<h1>Presupuesto del hogar</h1>
+<nav class="budget-switch" aria-label="Apartados del presupuesto">
+  <button data-view="saldo" aria-controls="saldo" aria-current="true">Saldo</button>
+  <button data-view="ajustes" aria-controls="ajustes" aria-current="false">Ajustes</button>
+  <button data-view="menu" aria-controls="menu" aria-current="false">Menú</button>
+  <button data-view="historial" aria-controls="historial" aria-current="false">Historial</button>
+</nav>
+<div class="budget-layout">
+<section class="budget-panel summary" id="saldo"><div class="heading"><h2>Saldo del periodo</h2><button id="expense">Registrar gasto real</button></div><div id="figures" class="metrics"></div><p id="forecast"></p>
+</section>
+<section class="budget-panel" id="ajustes"><h2>Ajustar presupuesto</h2><form id="simulation" class="grid">
 <label>Periodo<select id="period"><option value="week">Semanal</option><option value="month">Mensual</option></select></label>
 <label>Presupuesto (€)<input id="limit" type="number" step=".01" min="0" max="9999999" required></label>
 <label>Personas<input id="people" type="number" min="1" max="99" required></label>
 <label>Dinero gastado (€)<input id="spent" type="number" min="0" step=".01" aria-describedby="spentHint"></label>
-<small id="spentHint">Modifica el gasto para simular. Registra las compras reales en el historial.</small>
+<output id="simulationBalance" for="period limit spent"></output><small id="spentHint">Modifica el gasto para simular. Registra las compras reales en el historial.</small>
 <button class="primary">Guardar presupuesto</button></form></section>
-<section class="budget-panel"><h2>Menú del periodo</h2><div class="tools"><button id="economy">Generar menú económico</button><button id="monthEnd">Modo fin de mes</button></div>
-<div id="meals"></div></section><section class="budget-panel"><h2>Gasto por mes</h2><div id="months"></div></section></div></section>
+<section class="budget-panel" id="menu"><h2>Menú del periodo</h2><div class="tools"><button id="economy">Generar menú económico</button><button id="monthEnd">Modo fin de mes</button></div>
+<div id="meals"></div></section><section class="budget-panel" id="historial"><h2>Gasto por mes</h2><div id="months"></div></section></div></section>
 <section id="compare" hidden><h1>¿Dónde sale más barata tu compra?</h1>
 <p id="compareSource"></p><div class="tools"><button id="chooseStores">Supermercados y desplazamientos</button><button id="newQuote" class="primary">Registrar precio</button></div>
 <div id="comparison"></div><details><summary>Historial de precios y formatos</summary><div id="priceHistory"></div></details><div id="savedMoney"></div></section>

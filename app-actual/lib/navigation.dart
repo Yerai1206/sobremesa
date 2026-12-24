@@ -11,14 +11,18 @@ const _primaryLinks = [
 const _menuPages = [(2, 'Recetas'), (3, 'Planificar'), (4, 'Menú semanal')];
 
 class _ActionStrip extends StatelessWidget {
-  const _ActionStrip({required this.children});
+  const _ActionStrip({required this.children, this.fill = false});
   final List<Widget> children;
+  final bool fill;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    child: Row(spacing: 14, children: children),
-  );
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+    if (fill && box.maxWidth >= children.length * MediaQuery.textScalerOf(context).scale(16) * 15) {
+      return Row(spacing: 16, children: [for (final child in children) Expanded(child: child)]);
+    }
+    return SingleChildScrollView(scrollDirection: Axis.horizontal,
+      child: Row(spacing: 16, children: children));
+  });
 }
 
 class _MenuTabs extends StatelessWidget {
@@ -65,17 +69,18 @@ class _ChromeObserver extends NavigatorObserver {
   final visible = ValueNotifier(false);
   @override
   void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
-    final show = topRoute is PageRoute;
+    final show = topRoute is PageRoute && !topRoute.isFirst;
     WidgetsBinding.instance.addPostFrameCallback((_) => visible.value = show);
   }
 }
 
 class _NavigationTools extends StatelessWidget {
-  const _NavigationTools({required this.shell});
-  final GlobalKey<_SobremesaShellState> shell;
+  const _NavigationTools({required this.state, this.inShell = false});
+  final _SobremesaShellState? state;
+  final bool inShell;
 
   Future<void> open(bool search) async {
-    final state = shell.currentState;
+    final state = this.state;
     if (state == null || !state._journal.ready || state._journal.readFailed)
       return;
     final action = await showModalBottomSheet<VoidCallback>(
@@ -89,25 +94,58 @@ class _NavigationTools extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-    final compact = box.maxWidth < 560;
+    final wide = box.maxWidth >= 680;
+    final singleRow = box.maxWidth >= 1080 && MediaQuery.textScalerOf(context).scale(16) <= box.maxWidth / 64;
+    final shell = state;
+    final showNav = wide && shell != null;
+    final primary = shell?._primaryIndex;
+    final colors = _colors(context);
+    Widget destinations() => Row(
+      key: const ValueKey('top-destinations'),
+      children: [
+        for (final (i, link) in _primaryLinks.indexed)
+          Expanded(child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Semantics(selected: primary == i, child: TextButton(
+              style: TextButton.styleFrom(
+                backgroundColor: primary == i ? colors.primaryContainer : null,
+                foregroundColor: primary == i ? colors.primary : colors.onSurfaceVariant,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+              ),
+              onPressed: () => shell?._selectPrimary(i),
+              child: Text(link.$2),
+            )),
+          )),
+      ],
+    );
+    Widget tool(String label, IconData icon, VoidCallback action, {bool filled = false}) {
+      final child = filled
+          ? IconButton.filledTonal(key: ValueKey(label), onPressed: action, icon: Icon(icon, semanticLabel: inShell ? null : label))
+          : IconButton(key: ValueKey(label), onPressed: action, icon: Icon(icon, semanticLabel: inShell ? null : label));
+      return inShell ? Tooltip(message: label, child: child) : child;
+    }
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 24, vertical: 6),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: _colors(context).outlineVariant))),
-      child: Row(children: [
-        _BrandLockup(compact: compact),
-        SizedBox(width: compact ? 12 : 28),
-        Expanded(flex: compact ? 4 : 7, child: OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft),
-          onPressed: () => open(true),
-          icon: const Icon(Icons.search),
-          label: const Text('Buscar'),
-        )),
-        const SizedBox(width: 12),
-        Expanded(flex: compact ? 6 : 3, child: TextButton.icon(
-          onPressed: () => open(false),
-          icon: const _TableIcon('consejos'),
-          label: const Text('Asistente Sobremesa'),
-        )),
+      padding: EdgeInsets.symmetric(horizontal: wide ? 24 : 12, vertical: 8),
+      decoration: BoxDecoration(color: colors.surfaceContainerLow,
+          border: Border(bottom: BorderSide(color: colors.outlineVariant))),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [
+          if (showNav && singleRow) ...[
+            const SizedBox(width: 174, child: _BrandLockup()),
+            const SizedBox(width: 16),
+            Expanded(child: destinations()),
+            const SizedBox(width: 16),
+          ] else const Expanded(child: _BrandLockup()),
+          if (wide)
+            SizedBox(width: 118, child: OutlinedButton.icon(onPressed: () => open(true), icon: const Icon(Icons.search), label: const Text('Buscar')))
+          else tool('Buscar', Icons.search, () => open(true)),
+          const SizedBox(width: 12),
+          if (wide)
+            SizedBox(width: 212, child: FilledButton.tonalIcon(onPressed: () => open(false), icon: const _TableIcon('consejos'), label: const Text('Asistente Sobremesa')))
+          else tool('Asistente Sobremesa', Icons.chat_bubble_outline, () => open(false), filled: true),
+          if (inShell) ...[const SizedBox(width: 8), const _AppearanceMenu()],
+        ]),
+        if (showNav && !singleRow) ...[const SizedBox(height: 8), destinations()],
       ]),
     );
   });

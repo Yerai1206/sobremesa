@@ -712,8 +712,9 @@ class _BalanceState extends State<_SmartBalance> {
     return Scaffold(
       appBar: AppBar(title: const Text('SmartBalance')),
       body: _WorkspaceColumns(
-        overview: [
-              Text('Comensales y receta', style: title),
+        frameSections: true,
+        sections: [('Comensales', [
+              Text('Quién come hoy', style: title),
               const SizedBox(height: 12),
               _ActionStrip(
                 children: [
@@ -761,6 +762,7 @@ class _BalanceState extends State<_SmartBalance> {
                   menuMaxHeight: 360,
                   borderRadius: const BorderRadius.all(Radius.circular(16)),
                   key: ValueKey(selected),
+                  isExpanded: true,
                   initialValue: selected,
                   decoration: const InputDecoration(
                     labelText: 'Perfil nutricional',
@@ -812,9 +814,13 @@ class _BalanceState extends State<_SmartBalance> {
                     ),
                   ],
                 ),
-                if (!family) progress(selected),
-                const SizedBox(height: 12),
+                if (!family) ...[const Divider(height: 32), progress(selected)],
+              ] else
+                const Text('Simulación de reparto proporcional. Cambia el peso o las raciones para probar.'),
+            ]),
+            if (!demo) ('Receta', [
                 Text('Qué cocinar', style: title),
+                const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
                   menuMaxHeight: 360,
                   borderRadius: const BorderRadius.all(Radius.circular(16)),
@@ -842,6 +848,7 @@ class _BalanceState extends State<_SmartBalance> {
                   const Text(
                     'Ninguna receta cumple todos los filtros. Revisa las restricciones antes de servir.',
                   ),
+                const SizedBox(height: 16),
                 for (final choice in options.where((o) => o.$1 != r).take(3))
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -860,37 +867,34 @@ class _BalanceState extends State<_SmartBalance> {
                       manual.clear();
                     }),
                   ),
+                const SizedBox(height: 16),
                 const Text(
                   'El filtro revisa los ingredientes conocidos. Comprueba las etiquetas y posibles trazas.',
                 ),
-              ] else
-                const Text(
-                  'Simulación de reparto proporcional. Cambia el peso o las raciones para probar.',
-                ),
-        ],
-        detail: [
+            ]),
+            ('Reparto', [
               if (r != null) ...[
-                Text('Reparto · ${guests.length} comensales', style: title),
+                Text('Reparto · ${guests.length} ${guests.length == 1 ? 'comensal' : 'comensales'}', style: title),
                 const SizedBox(height: 18),
-                TextField(
+                _AdaptiveFields(first: TextField(
                   controller: weight,
                   decoration: const InputDecoration(
+                    floatingLabelBehavior: FloatingLabelBehavior.always,
                     labelText: 'Peso total cocinado (g)',
                   ),
                   keyboardType: TextInputType.number,
                   onChanged: (v) =>
                       setState(() => cooked = int.tryParse(v) ?? 0),
-                ),
-                const SizedBox(height: 16),
-                TextField(
+                ), second: TextField(
                   controller: left,
                   decoration: const InputDecoration(
+                    floatingLabelBehavior: FloatingLabelBehavior.always,
                     labelText: 'Reservar como sobras (g)',
                   ),
                   keyboardType: TextInputType.number,
                   onChanged: (v) =>
                       setState(() => reserve = int.tryParse(v) ?? -1),
-                ),
+                )),
                 const SizedBox(height: 10),
                 for (final id in family ? people.keys : [selected])
                   Card(
@@ -927,7 +931,7 @@ class _BalanceState extends State<_SmartBalance> {
                           ),
                           if (guests.contains(id)) ...[
                             Wrap(
-                              spacing: 6,
+                              spacing: 12, runSpacing: 12,
                               children: [
                                 for (final size in [
                                   'Automática',
@@ -990,6 +994,7 @@ class _BalanceState extends State<_SmartBalance> {
                       ),
                     ),
                   ),
+                const SizedBox(height: 12),
                 if (weight.text.isEmpty)
                   const Text(
                     'Pesa la receta ya cocinada para calcular los gramos que debes servir.',
@@ -1012,14 +1017,21 @@ class _BalanceState extends State<_SmartBalance> {
                     const Text(
                       'La receta no aporta todos los nutrientes que quedan pendientes. Considera otra opción para completar el día.',
                     ),
+                  const Divider(height: 32),
                   Text(
                     family
                         ? 'Ingredientes para el grupo'
                         : 'Ingredientes para tu ración',
                     style: title,
                   ),
+                  const SizedBox(height: 12),
                   for (final i in r.ingredients)
-                    Text('${i.name} · ${_number(i.grams * scale)} g'),
+                    Padding(padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(spacing: 12, children: [
+                        Expanded(child: Text(i.name)),
+                        Text('${_number(i.grams * scale)} g'),
+                      ])),
+                  const SizedBox(height: 12),
                   if (guests.any(counts) && macros(r).contains(null))
                     const Text(
                       'Datos nutricionales parciales. Los nutrientes sin información quedan fuera del cálculo.',
@@ -1048,6 +1060,7 @@ class _BalanceState extends State<_SmartBalance> {
                   ),
                 ],
               ],
+            ]),
         ],
       ),
     );
