@@ -516,7 +516,8 @@ class _ChefState extends State<_ChefPage> {
       'yogur natural': 'Yogur natural sin lactosa',
       'pechuga de pollo': 'Pechuga de pavo',
     };
-    return Scaffold(
+    return _SectionPage(
+      maxWidth: 780,
       appBar: AppBar(
         title: const Text('Modo chef'),
         actions: [
@@ -534,7 +535,7 @@ class _ChefState extends State<_ChefPage> {
             constraints: const BoxConstraints(maxWidth: 780),
             child: ListView(
               controller: scroll,
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
               children: [
                 if (dishes.length > 1) ...[
                   Wrap(

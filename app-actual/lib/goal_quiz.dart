@@ -82,9 +82,15 @@ class _GoalQuizState extends State<_GoalQuiz> {
   Widget option(String label, bool selected, VoidCallback select) => Padding(
     padding: const EdgeInsets.only(bottom: 9),
     child: Material(
-      color: selected ? _colors(context).primaryContainer : _colors(context).surfaceContainerLow,
+      color: selected
+          ? _colors(context).primaryContainer
+          : _colors(context).surfaceContainerLow,
       shape: RoundedRectangleBorder(
-        side: BorderSide(color: selected ? _colors(context).primary : _colors(context).outlineVariant),
+        side: BorderSide(
+          color: selected
+              ? _colors(context).primary
+              : _colors(context).outlineVariant,
+        ),
         borderRadius: BorderRadius.circular(14),
       ),
       child: ListTile(
@@ -165,17 +171,58 @@ class _GoalQuizState extends State<_GoalQuiz> {
       measure != null,
       !saving,
     ][step];
-    return Scaffold(
+    return _SectionPage(
+      maxWidth: 960,
       appBar: AppBar(title: const Text('Mi objetivo')),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+          child: Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: FilledButton(
+                  onPressed: allowed ? next : null,
+                  child: Text(step == 3 ? 'Guardar mi plan' : 'Continuar'),
+                ),
+              ),
+              if (step > 0)
+                TextButton(
+                  onPressed: saving
+                      ? null
+                      : () => setState(() {
+                          step = step == 2 && !needsChoice ? 0 : step - 1;
+                        }),
+                  child: const Text('Atrás'),
+                ),
+            ],
+          ),
+        ),
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1400),
           child: ListView(
-            padding: const EdgeInsets.all(22),
+            padding: const EdgeInsets.all(24),
             children: [
-              Text(step == 3 ? 'Tu resumen' : 'Paso ${step + 1} de 4', style: TextStyle(color: _colors(context).primary, fontWeight: FontWeight.w700)),
+              Text(
+                step == 3 ? 'Tu resumen' : 'Paso ${step + 1} de 4',
+                style: TextStyle(
+                  color: _colors(context).primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               const SizedBox(height: 8),
-              ClipRRect(borderRadius: BorderRadius.circular(10), child: LinearProgressIndicator(value: (step + 1) / 4, minHeight: 7, color: _colors(context).primary, backgroundColor: _colors(context).primaryContainer)),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: LinearProgressIndicator(
+                  value: (step + 1) / 4,
+                  minHeight: 7,
+                  color: _colors(context).primary,
+                  backgroundColor: _colors(context).primaryContainer,
+                ),
+              ),
               const SizedBox(height: 24),
               Text(
                 titles[step],
@@ -184,41 +231,63 @@ class _GoalQuizState extends State<_GoalQuiz> {
               ),
               const SizedBox(height: 18),
               if (step == 0)
-                LayoutBuilder(builder: (context, constraints) => Wrap(spacing: 12, runSpacing: 4, children: [for (final goal in [
-                  'Comer mejor y mantener mi peso',
-                  'Ganar músculo',
-                  'Reducir grasa corporal',
-                  'Todavía no lo tengo claro',
-                ])
-                  SizedBox(width: constraints.maxWidth >= 760 ? (constraints.maxWidth - 12) / 2 : constraints.maxWidth, child: option(
-                    goal,
-                    wish == goal,
-                    () => setState(() {
-                      wish = goal;
-                      plan = null;
-                    }),
-                  )),
-                ])),
+                LayoutBuilder(
+                  builder: (context, constraints) => Wrap(
+                    spacing: 12,
+                    runSpacing: 4,
+                    children: [
+                      for (final goal in [
+                        'Comer mejor y mantener mi peso',
+                        'Ganar músculo',
+                        'Reducir grasa corporal',
+                        'Todavía no lo tengo claro',
+                      ])
+                        SizedBox(
+                          width: constraints.maxWidth >= 760
+                              ? (constraints.maxWidth - 12) / 2
+                              : constraints.maxWidth,
+                          child: option(
+                            goal,
+                            wish == goal,
+                            () => setState(() {
+                              wish = goal;
+                              plan = null;
+                            }),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               if (step == 1)
-                LayoutBuilder(builder: (context, constraints) => Wrap(spacing: 12, children: [for (final entry
-                    in (wish == 'Ganar músculo'
-                            ? {
-                                EatingPlan.slowBulk: 'Ganar peso poco a poco',
-                                EatingPlan.fastBulk:
-                                    'Priorizar una ganancia de peso más rápida',
-                              }
-                            : {
-                                EatingPlan.definition:
-                                    'Mantener músculo mientras entreno fuerza',
-                                EatingPlan.fatLoss: 'Sentirme saciado y reducir grasa poco a poco',
-                              })
-                        .entries)
-                  SizedBox(width: constraints.maxWidth >= 760 ? (constraints.maxWidth - 12) / 2 : constraints.maxWidth, child: option(
-                    entry.value,
-                    plan == entry.key,
-                    () => setState(() => plan = entry.key),
-                  )),
-                ])),
+                LayoutBuilder(
+                  builder: (context, constraints) => Wrap(
+                    spacing: 12,
+                    children: [
+                      for (final entry
+                          in (wish == 'Ganar músculo'
+                                  ? {
+                                      EatingPlan.slowBulk:
+                                          'Ganar peso poco a poco',
+                                      EatingPlan.fastBulk: 'Priorizar una ganancia de peso más rápida',
+                                    }
+                                  : {
+                                      EatingPlan.definition: 'Mantener músculo mientras entreno fuerza',
+                                      EatingPlan.fatLoss: 'Sentirme saciado y reducir grasa poco a poco',
+                                    })
+                              .entries)
+                        SizedBox(
+                          width: constraints.maxWidth >= 760
+                              ? (constraints.maxWidth - 12) / 2
+                              : constraints.maxWidth,
+                          child: option(
+                            entry.value,
+                            plan == entry.key,
+                            () => setState(() => plan = entry.key),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               if (step == 2) ...[
                 Card(
                   child: ExpansionTile(
@@ -231,7 +300,9 @@ class _GoalQuizState extends State<_GoalQuiz> {
                           padding: const EdgeInsets.only(bottom: 12),
                           child: DropdownButtonFormField<String>(
                             menuMaxHeight: 360,
-                            borderRadius: const BorderRadius.all(Radius.circular(16)),
+                            borderRadius: const BorderRadius.all(
+                              Radius.circular(16),
+                            ),
                             initialValue: answers[entry.key],
                             isExpanded: true,
                             decoration: InputDecoration(labelText: entry.key),
@@ -378,19 +449,6 @@ class _GoalQuizState extends State<_GoalQuiz> {
                 ),
               ],
               const SizedBox(height: 16),
-              FilledButton(
-                onPressed: allowed ? next : null,
-                child: Text(step == 3 ? 'Guardar mi plan' : 'Continuar'),
-              ),
-              if (step > 0)
-                TextButton(
-                  onPressed: saving
-                      ? null
-                      : () => setState(() {
-                          step = step == 2 && !needsChoice ? 0 : step - 1;
-                        }),
-                  child: const Text('Atrás'),
-                ),
             ],
           ),
         ),

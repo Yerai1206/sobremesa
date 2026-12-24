@@ -271,15 +271,17 @@ class _SobremesaShellState extends State<SobremesaShell> {
           backgroundColor: _colors(context).surface,
           body: SafeArea(
             child: Row(children: [
-              if (width >= _HomeStyle.desktop) _KitchenSidebar(this),
+              if (width >= _TableStyle.desktop) _KitchenSidebar(this),
               Expanded(key: const ValueKey('shell-content'), child: Column(
               children: [
-                _NavigationTools(state: this, inShell: true, sidebar: width >= _HomeStyle.desktop),
+                _NavigationTools(state: this, inShell: true, sidebar: width >= _TableStyle.desktop),
                 Expanded(
                   key: const ValueKey('main-pages'),
                   child: Material(
                     color: _colors(context).surface,
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    child: Center(child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: _TableStyle.page),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       if (primary == 1) _MenuTabs(index, _selectPage),
                       Expanded(child: IndexedStack(
                       index: index,
@@ -295,7 +297,7 @@ class _SobremesaShellState extends State<SobremesaShell> {
                             child: TickerMode(enabled: index == page, child: pages[page]),
                           ),
                       ],
-                    )),]),
+                    )),]),)),
                   ),
                 ),
               ],
@@ -356,7 +358,7 @@ class _WorkspaceColumnsState extends State<_WorkspaceColumns> {
       final content = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: section.$2);
       if (!widget.frameSections) return KeyedSubtree(key: ValueKey(section.$1), child: content);
       return Card(key: ValueKey(section.$1), margin: EdgeInsets.zero,
-        child: Padding(padding: EdgeInsets.all(compact ? 16 : 20), child: content));
+        child: Padding(padding: EdgeInsets.all(compact ? 16 : 24), child: content));
     }
     if (compact) {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -374,7 +376,7 @@ class _WorkspaceColumnsState extends State<_WorkspaceColumns> {
       ]);
     }
     final columns = sections.map(panel).toList();
-    if (columns.length == 3 && box.maxWidth < unit * 75) {
+    if (columns.length == 3 && box.maxWidth < unit * 70) {
       final middle = columns.removeAt(1);
       columns[0] = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         columns.first, const SizedBox(height: 24), middle,
@@ -382,10 +384,30 @@ class _WorkspaceColumnsState extends State<_WorkspaceColumns> {
     }
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 40),
-      child: Row(spacing: 24, crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(spacing: _TableStyle.gap, crossAxisAlignment: CrossAxisAlignment.start,
         children: [for (final column in columns) Expanded(child: column)]),
     );
   });
+}
+
+class _CreateAction extends StatelessWidget {
+  const _CreateAction(this.label, this.onPressed);
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.sizeOf(context).width < 600) {
+      return FloatingActionButton(
+        tooltip: label, heroTag: null, onPressed: onPressed,
+        child: const Icon(Icons.add),
+      );
+    }
+    return FloatingActionButton.extended(
+      heroTag: null, onPressed: onPressed, icon: const Icon(Icons.add),
+      label: Text(label),
+    );
+  }
 }
 
 class PageHeader extends StatelessWidget {
@@ -400,9 +422,7 @@ class PageHeader extends StatelessWidget {
   final Widget? action;
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.fromLTRB(24, 20, 24, 8),
-    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: _colors(context).outlineVariant))),
-    padding: const EdgeInsets.only(bottom: 16),
+    margin: const EdgeInsets.fromLTRB(24, 12, 24, 12),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -412,17 +432,12 @@ class PageHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: TextStyle(
-                  color: _colors(context).primary,
-                  fontSize: MediaQuery.sizeOf(context).width >= 960 ? 36 : 29,
-                  height: 1.15,
-                  fontFamily: 'Young Serif',
-                  fontWeight: FontWeight.w400,
-                  letterSpacing: -.8,
+                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                  fontSize: MediaQuery.sizeOf(context).width >= 960 ? 36 : 28,
                 ),
               ),
               if (subtitle != null) ...[
-                const SizedBox(height: 5),
+                const SizedBox(height: 8),
                 Text(
                   subtitle!,
                   style: TextStyle(
@@ -857,16 +872,11 @@ class _PlannerPageState extends State<PlannerPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    floatingActionButton: FloatingActionButton.extended(
-      heroTag: null,
-      onPressed: () => _editMeal(),
-      icon: const Icon(Icons.add),
-      label: const Text('Planificar'),
-    ),
     body: ListView(
-      padding: const EdgeInsets.only(bottom: 100),
+      padding: const EdgeInsets.only(bottom: 40),
       children: [
-        const PageHeader(
+        PageHeader(
+          action: _CreateAction('Planificar',() => _editMeal()),
           title: 'Planificador',
           subtitle: 'Organiza la semana sin complicarte',
         ),
@@ -885,7 +895,7 @@ class _PlannerPageState extends State<PlannerPage> {
         const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          child: Card(margin:EdgeInsets.zero,child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               IconButton(tooltip: 'Semana anterior', onPressed: () => setState(() => _week = _week.subtract(const Duration(days: 7))), icon: const Icon(Icons.chevron_left)),
               Expanded(child: Text('Menú semanal', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge)),
@@ -896,13 +906,15 @@ class _PlannerPageState extends State<PlannerPage> {
               final day = monday.add(Duration(days: i));
               final dayMeals = ordered.where((m) => m.start != null && _dayKey(m.start!) == _dayKey(day)).toList();
               return ListTile(
-                contentPadding: EdgeInsets.zero,
+                shape: _TableStyle.control,
+                tileColor: _dayKey(day)==_dayKey(DateTime.now())?_colors(context).primaryContainer:null,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 title: Text('${const ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'][i]} ${day.day}/${day.month}'),
                 subtitle: Text(dayMeals.isEmpty ? 'Sin comidas planificadas' : dayMeals.map((m) => m.title).join(' · ')),
                 trailing: const Icon(Icons.calendar_today_outlined),
               );
             }),
-          ]),
+          ]))),
         ),
         const SectionTitle('Próximas comidas'),
         if (meals.isEmpty)
@@ -1256,29 +1268,20 @@ class ProfilePage extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.only(bottom: 32),
     children: [
-      const PageHeader(title: 'Mi perfil', subtitle: 'Tu espacio en Sobremesa', action: _AppearanceMenu()),
+      const PageHeader(title: 'Mi perfil', subtitle: 'Tu espacio en Sobremesa'),
 
-      if(onBalance!=null) _ProfileRow(Icons.balance,'SmartBalance','Perfil nutricional y reparto familiar',onTap:onBalance),
-      const _ReadingPreference(),
-      if(onSettings!=null)_ProfileRow(Icons.settings_outlined,'Ajustes','Preferencias, privacidad y datos',onTap:onSettings),
-      _ProfileRow(Icons.notifications_outlined,'Notificaciones','Avisos y horarios de silencio',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_NoticePage(journal)))),
-      if (onAdvice != null)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-          child: Card(
-            margin: EdgeInsets.zero,
-            child: ListTile(
-              leading: Icon(Icons.lightbulb_outline, color: _colors(context).primary),
-              title: const Text('Consejos'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: onAdvice,
-            ),
-          ),
-        ),
+      Padding(padding: const EdgeInsets.symmetric(horizontal:24,vertical:4), child: _ProfileOptions(children:[
+        if(onBalance!=null) _ProfileRow(Icons.balance,'SmartBalance','Perfil nutricional y reparto familiar',onTap:onBalance),
+        const Card(margin:EdgeInsets.zero,child:_ReadingPreference()),
+        if(onSettings!=null)_ProfileRow(Icons.settings_outlined,'Ajustes','Preferencias, privacidad y datos',onTap:onSettings),
+        _ProfileRow(Icons.notifications_outlined,'Notificaciones','Avisos y horarios de silencio',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_NoticePage(journal)))),
+        if (onAdvice != null) _ProfileRow(Icons.lightbulb_outline,'Consejos','Ideas para tu plan de comidas',onTap:onAdvice),
+        if (onPersonalize != null) _ProfileRow(Icons.restaurant_menu,'Mi cuestionario de cocina','Gustos, horarios y presupuesto',onTap:onPersonalize),
+      ])),
       Padding(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: _forest,
             borderRadius: BorderRadius.circular(16),
@@ -1286,7 +1289,7 @@ class ProfilePage extends StatelessWidget {
           child: Row(
             children: [
               CircleAvatar(
-                radius: 42,
+                radius: MediaQuery.sizeOf(context).width < 480 ? 24 : 40,
                 backgroundColor: const Color(0xFFF5D696),
                 backgroundImage: journal.portrait.isEmpty
                     ? null
@@ -1295,7 +1298,7 @@ class ProfilePage extends StatelessWidget {
                     ? const Icon(Icons.person, size: 44, color: _forest)
                     : null,
               ),
-              const SizedBox(width: 18),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1390,8 +1393,8 @@ class ProfilePage extends StatelessWidget {
         ),
       ),
       Padding(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
-        child: Card(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
+        child: Card(margin:EdgeInsets.zero,
           child: Padding(
             padding: const EdgeInsets.all(18),
             child: Column(
@@ -1469,6 +1472,7 @@ class ProfilePage extends StatelessWidget {
           ),
         ),
       ),
+      Padding(padding:const EdgeInsets.symmetric(horizontal:24),child:_ProfileOptions(children:[
       if(journal.counting) ...[
         _ProfileRow(
           Icons.flag_outlined,
@@ -1477,7 +1481,6 @@ class ProfilePage extends StatelessWidget {
           onTap: onDaily,
         ),
       ],
-      if (onPersonalize != null) ListTile(leading: const _TableIcon('menu'), title: const Text('Mi cuestionario de cocina'), trailing: const Icon(Icons.chevron_right), onTap: onPersonalize),
       if(journal.counting)...[
         _ProfileRow(
           Icons.explore_outlined,
@@ -1501,8 +1504,26 @@ class ProfilePage extends StatelessWidget {
           onTap: onDaily,
         ),
       ],
+      ])),
     ],
   );
+}
+
+class _ProfileOptions extends StatelessWidget {
+  const _ProfileOptions({required this.children});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder:(context,box){
+    final paired=box.maxWidth >= MediaQuery.textScalerOf(context).scale(16)*46;
+    return Column(spacing:16,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      for(int i=0;i<children.length;i+=paired?2:1)
+        if(paired&&i+1<children.length)
+          IntrinsicHeight(child:Row(spacing:16,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            Expanded(child:children[i]),Expanded(child:children[i+1]),
+          ]))
+        else children[i],
+    ]);
+  });
 }
 
 class _ProfileRow extends StatelessWidget {
@@ -1511,16 +1532,14 @@ class _ProfileRow extends StatelessWidget {
   final IconData icon;
   final String title, detail;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
-    child: Card(
+  Widget build(BuildContext context) => Card(
+      margin: EdgeInsets.zero,
       child: ListTile(
         onTap: onTap,
-        leading: Icon(icon, color: _colors(context).primary),
+        leading: Icon(icon, color: _colors(context).secondary),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(detail),
         trailing: const Icon(Icons.chevron_right),
       ),
-    ),
   );
 }

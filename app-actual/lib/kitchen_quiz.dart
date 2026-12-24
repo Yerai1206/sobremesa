@@ -622,7 +622,8 @@ class _KitchenQuizState extends State<_KitchenQuiz> {
     if (!ready)
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final index = visible.indexOf(step);
-    return Scaffold(
+    return _SectionPage(
+      maxWidth: 720,
       appBar: AppBar(
         title: const Text('Mi mesa'),
         leading: CloseButton(

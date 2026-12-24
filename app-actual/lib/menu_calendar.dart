@@ -52,7 +52,8 @@ class _MenuDay {
 
 class WeeklyPrepPage extends StatefulWidget {
   final VoidCallback? onShopping;
-  const WeeklyPrepPage({this.onShopping,
+  const WeeklyPrepPage({
+    this.onShopping,
     super.key,
     this.active = true,
     required this.journal,
@@ -90,7 +91,9 @@ class _MenuCalendarState extends State<WeeklyPrepPage> {
   String get settingsSignature => jsonEncode([
     profile,
     widget.journal.excluded,
-    widget.journal.profiles['self']?['allergies'],widget.journal.profiles['self']?['other'],widget.journal.profiles['self']?['dislike'],
+    widget.journal.profiles['self']?['allergies'],
+    widget.journal.profiles['self']?['other'],
+    widget.journal.profiles['self']?['dislike'],
     widget.journal.target,
     widget.journal.eatingPlan.name,
     widget.journal.members,
@@ -244,7 +247,8 @@ class _MenuCalendarState extends State<WeeklyPrepPage> {
   void indexRecipes() {
     recipes = {
       for (final r in widget.journal.recipes)
-        if (widget.journal.allowsForProfile(r) && _fitsKitchenMenu(profile, r) &&
+        if (widget.journal.allowsForProfile(r) &&
+            _fitsKitchenMenu(profile, r) &&
             !r.ingredients.any(
               (i) =>
                   widget.journal.excluded.any((x) => _matchesName(i.name, x)),
@@ -379,7 +383,9 @@ class _MenuCalendarState extends State<WeeklyPrepPage> {
           continue;
         final old = day.dishes[key];
         final share = [.22, .36, .12, .30][kind.index];
-        final limit = dailyAllowance != null ? dailyAllowance * share / (people > 0 ? people : 1) : budget == null
+        final limit = dailyAllowance != null
+            ? dailyAllowance * share / (people > 0 ? people : 1)
+            : budget == null
             ? null
             : budget /
                   (profile['period'] == 'Mensual'
@@ -392,9 +398,12 @@ class _MenuCalendarState extends State<WeeklyPrepPage> {
           final names = ingredients[r.id]!,
               gs = groups[r.id]!,
               cost = costs[r.id];
-          return (economical ? (cost ?? 15) * 12 : 0) + (hits[r.id] ?? 0) * 12 +
+          return (economical ? (cost ?? 15) * 12 : 0) +
+              (hits[r.id] ?? 0) * 12 +
               (r.id == old ? 6 : 0) +
-              (widget.journal.counting ? (r.kcalPerServing - target).abs() / target * 4 : 0) +
+              (widget.journal.counting
+                  ? (r.kcalPerServing - target).abs() / target * 4
+                  : 0) +
               (limit == null
                   ? 0
                   : cost == null
@@ -630,9 +639,11 @@ class _MenuCalendarState extends State<WeeklyPrepPage> {
                       ))
                         ListTile(
                           title: Text(r.name),
-                          subtitle: !widget.journal.counting?null:Text(
-                            '${r.kcalPerServing.round()} kcal por persona',
-                          ),
+                          subtitle: !widget.journal.counting
+                              ? null
+                              : Text(
+                                  '${r.kcalPerServing.round()} kcal por persona',
+                                ),
                           onTap: () => Navigator.pop(ctx, r.id),
                         ),
                     ],
@@ -786,7 +797,12 @@ class _MenuCalendarState extends State<WeeklyPrepPage> {
               '${missing.length} ingredientes pendientes · $periodTitle',
             ),
             children: [
-              if(widget.onShopping!=null) TextButton.icon(onPressed:widget.onShopping, icon:const Icon(Icons.checklist), label:const Text('Preparar lista del menú')),
+              if (widget.onShopping != null)
+                TextButton.icon(
+                  onPressed: widget.onShopping,
+                  icon: const Icon(Icons.checklist),
+                  label: const Text('Preparar lista del menú'),
+                ),
               if (missing.isEmpty)
                 const ListTile(title: Text('Nada pendiente para este periodo')),
               for (final k in missing)
@@ -849,11 +865,15 @@ class _MenuCalendarState extends State<WeeklyPrepPage> {
         locked = day.locks.contains(k.name);
     final cost = costs[id];
     final tile = Card(
+      margin: const EdgeInsets.symmetric(vertical: 4),
       child: ListTile(
         leading: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(hour(k), style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(
+              hour(k),
+              style: _TableStyle.numbers.copyWith(fontWeight: FontWeight.bold),
+            ),
             Icon(
               [
                 Icons.wb_twilight,
@@ -959,16 +979,19 @@ class _MenuCalendarState extends State<WeeklyPrepPage> {
     return AbsorbPointer(
       absorbing: saving,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
         children: [
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 12,
+            runSpacing: 12,
             children: [
               Text(
                 'Menú semanal',
-                style: Theme.of(context).textTheme.headlineLarge,
+                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                  fontSize: MediaQuery.sizeOf(context).width < 680 ? 28 : 36,
+                ),
               ),
               SegmentedButton<String>(
                 showSelectedIcon: false,
@@ -981,57 +1004,94 @@ class _MenuCalendarState extends State<WeeklyPrepPage> {
               ),
             ],
           ),
-          Row(
-            children: [
-              IconButton(
-                tooltip: 'Periodo anterior',
-                onPressed: () => navigate(-1),
-                icon: const Icon(Icons.chevron_left),
-              ),
-              Expanded(
-                child: TextButton(
-                  onPressed: chooseDate,
-                  child: Text(periodTitle),
+          const SizedBox(height: 16),
+          Card(
+            margin: EdgeInsets.zero,
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: 'Periodo anterior',
+                  onPressed: () => navigate(-1),
+                  icon: const Icon(Icons.chevron_left),
                 ),
-              ),
-              IconButton(
-                tooltip: 'Periodo siguiente',
-                onPressed: () => navigate(1),
-                icon: const Icon(Icons.chevron_right),
-              ),
-            ],
-          ),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final d in (span == 'Mes' ? period : week))
-                DragTarget<MealKind>(
-                  onWillAcceptWithDetails: (x) => canMove(x.data, d),
-                  onAcceptWithDetails: (x) => move(x.data, d),
-                  builder: (ctx, over, rejected) => ChoiceChip(
-                    tooltip: '${_weekdayNames[d.weekday - 1]} ${_shortDate(d)}',
-                    showCheckmark: false,
-                    selectedColor: over.isEmpty
-                        ? null
-                        : _colors(context).tertiaryContainer,
-                    label: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          ['L', 'M', 'X', 'J', 'V', 'S', 'D'][d.weekday - 1],
-                        ),
-                        Text(
-                          '${d.day}',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    selected: _dayKey(d) == _dayKey(selected),
-                    onSelected: (_) => setState(() => selected = d),
+                Expanded(
+                  child: TextButton(
+                    onPressed: chooseDate,
+                    child: Text(periodTitle),
                   ),
                 ),
-            ],
+                IconButton(
+                  tooltip: 'Periodo siguiente',
+                  onPressed: () => navigate(1),
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (context, box) {
+              final dates = span == 'Mes' ? period : week;
+              final gap = box.maxWidth < 480 ? 4.0 : 8.0;
+              final width = (box.maxWidth - 6 * gap) / 7;
+              return Wrap(
+                spacing: gap,
+                runSpacing: 8,
+                children: [
+                  if (dates.isNotEmpty && dates.first.weekday != 1)
+                    SizedBox(
+                      width: (dates.first.weekday - 1) * (width + gap) - gap,
+                    ),
+                  for (final d in dates)
+                    SizedBox(
+                      width: width - .01,
+                      child: DragTarget<MealKind>(
+                        onWillAcceptWithDetails: (x) => canMove(x.data, d),
+                        onAcceptWithDetails: (x) => move(x.data, d),
+                        builder: (ctx, over, rejected) => ChoiceChip(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          labelPadding: EdgeInsets.zero,
+                          tooltip:
+                              '${_weekdayNames[d.weekday - 1]} ${_shortDate(d)}',
+                          showCheckmark: false,
+                          selectedColor: over.isEmpty
+                              ? null
+                              : _colors(context).tertiaryContainer,
+                          label: Center(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    [
+                                      'L',
+                                      'M',
+                                      'X',
+                                      'J',
+                                      'V',
+                                      'S',
+                                      'D',
+                                    ][d.weekday - 1],
+                                  ),
+                                  Text(
+                                    '${d.day}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          selected: _dayKey(d) == _dayKey(selected),
+                          onSelected: (_) => setState(() => selected = d),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 16),
           Text(
@@ -1044,7 +1104,9 @@ class _MenuCalendarState extends State<WeeklyPrepPage> {
               TextButton.icon(
                 onPressed: () => household(day),
                 icon: const Icon(Icons.people_outline),
-                label: Text('${count(selected, day)} comensales'),
+                label: Text(
+                  '${count(selected, day)} ${count(selected, day) == 1 ? "comensal" : "comensales"}',
+                ),
               ),
               FilterChip(
                 label: const Text('Comemos fuera'),

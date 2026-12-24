@@ -110,7 +110,8 @@ class _NutritionEditorState extends State<_NutritionEditor> {
     final auto = base == null
         ? null
         : _planCalories(base, plan, lossAllowed).clamp(1500, 4500);
-    return Scaffold(
+    return _SectionPage(
+      maxWidth: 620,
       appBar: AppBar(title: Text('Perfil de ${widget.name}')),
       body: Center(
         child: ConstrainedBox(
@@ -709,14 +710,15 @@ class _BalanceState extends State<_SmartBalance> {
         ? 0.0
         : weights.values.fold<double>(0, (s, v) => s + v) / r.servings;
     final title = Theme.of(context).textTheme.titleLarge;
-    return Scaffold(
+    return _SectionPage(
+      maxWidth: _TableStyle.page,
       appBar: AppBar(title: const Text('SmartBalance')),
       body: _WorkspaceColumns(
         frameSections: true,
         sections: [('Comensales', [
               Text('Quién come hoy', style: title),
               const SizedBox(height: 12),
-              _ActionStrip(
+              Wrap(spacing:8,runSpacing:4,
                 children: [
                   for (final mode in ['Individual', 'Familiar', 'Ejemplo'])
                     ChoiceChip(

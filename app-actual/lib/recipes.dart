@@ -131,7 +131,8 @@ class _RecipeEditorState extends State<RecipeEditor> {
     final servings = int.tryParse(_servings.text.trim()) ?? 0;
     final total = _ingredients.fold(0.0, (sum, fields) => sum + fields.kcal);
     final validTotal = total.isFinite && total >= 0 && servings > 0;
-    return Scaffold(
+    return _SectionPage(
+      maxWidth: 700,
       appBar: AppBar(
         title: Text(widget.recipe == null ? 'Nueva receta' : 'Editar receta'),
       ),
@@ -419,7 +420,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
     listenable: widget.journal,
     builder: (context, _) {
       final original = widget.journal.findRecipe(widget.recipeId);
-      if (original == null) return Scaffold(
+      if (original == null) return _SectionPage(
+        maxWidth: _TableStyle.page,
         appBar: AppBar(title: const Text('Receta')),
         body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
           Image.asset('assets/branding/puchero.png', height: 110, excludeFromSemantics: true),
@@ -437,7 +439,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       final steps = _cookingSteps(recipe);
       final photo = _dishPhoto(recipe.id);
       final film = _dishFilm(recipe.id);
-      return Scaffold(
+      return _SectionPage(
+        maxWidth: _TableStyle.page,
         appBar: AppBar(
           title: const Text('Receta'),
           actions: [
@@ -463,12 +466,13 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                 ClipRRect(borderRadius: BorderRadius.circular(24), child:
                   photo != null ? Image.asset(photo, height: 260, width: double.infinity, fit: BoxFit.cover) :
                   Container(height: 150, color: _colors(context).primaryContainer, child: Center(child: Image.asset('assets/branding/puchero.png', height: 110, excludeFromSemantics: true)))),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 Text(
                   recipe.name,
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
-                Text(
+                const SizedBox(height:8),
+                Text(style:_TableStyle.numbers.copyWith(color:_colors(context).onSurfaceVariant),
                   !widget.journal.counting?'${recipe.kind.label} · ${recipe.servings} raciones':'${recipe.kind.label} · ${recipe.servings} raciones · ${recipe.kcalPerServing.round()} kcal por ración',
                 ),
                 Wrap(

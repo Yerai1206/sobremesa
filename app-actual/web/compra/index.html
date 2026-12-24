@@ -1,11 +1,22 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf6ed"><title>Listas y presupuesto · Sobremesa</title><link rel="stylesheet" href="compra.css"><script defer src="comparador.js"></script><script defer src="compra.js"></script><script defer src="hogar.js"></script></head><body>
-<header><button id="back" aria-label="Volver a Sobremesa">← Sobremesa</button><nav aria-label="Ahorro y compras"><button data-tab="list">Listas de compra</button><button data-tab="budget">Presupuesto</button><button data-tab="compare">Comparador</button><a id="exampleLink" href="?ejemplo" target="_blank" rel="noopener">Probar el ejemplo</a></nav><button id="share">Compartir con el hogar</button></header>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf6ed"><title>Listas y presupuesto · Sobremesa</title><script>
+  const preferredTheme = matchMedia('(prefers-color-scheme: dark)');
+  function syncTheme() {
+    const theme = window.frameElement?.ownerDocument.documentElement.dataset.theme
+      || (preferredTheme.matches ? 'dark' : 'light');
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#211f1b' : '#faf6ed';
+  }
+  syncTheme();
+  preferredTheme.addEventListener('change', syncTheme);
+</script>
+<link rel="stylesheet" href="compra.css"><script defer src="comparador.js"></script><script defer src="compra.js"></script><script defer src="hogar.js"></script></head><body>
+<header><button id="back" aria-label="Volver a Sobremesa"><span aria-hidden="true">←</span> Sobremesa</button><nav aria-label="Ahorro y compras"><button data-tab="list">Listas de compra</button><button data-tab="budget">Presupuesto</button><button data-tab="compare">Comparador</button><a id="exampleLink" href="?ejemplo" target="_blank" rel="noopener">Probar el ejemplo</a></nav><button id="share">Compartir con el hogar</button></header>
 <main><p id="exampleNote" hidden>Ejemplo interactivo. Marca los productos que ya has comprado o cambia las cifras del presupuesto.</p>
 <section id="list"><div class="heading"><h1>Compra semanal</h1><select id="lists" aria-label="Lista activa"></select></div>
 <div class="tools"><button id="create">Nueva lista</button><button id="template">Guardar habitual</button><button id="fromMenu">Desde el menú</button></div>
 <p id="progress"></p><progress id="bar" max="1" value="0" aria-label="Productos comprados"></progress><div id="rows"></div>
 <div class="tools"><button class="primary" id="add">Añadir producto</button><button id="request">Solicitar producto</button></div>
-<div class="metrics"><div>Total estimado<strong id="total"></strong></div><div>Productos pendientes<strong id="pending"></strong></div></div>
+<div class="metrics"><div>Total estimado<strong id="total"></strong></div><div>Importe pendiente<strong id="pending"></strong></div></div>
 <button class="primary" id="confirm">Confirmar compra</button><p id="offline"></p></section>
 <section id="budget" hidden data-view="saldo">
 <h1>Presupuesto del hogar</h1>

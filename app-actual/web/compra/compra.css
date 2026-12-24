@@ -1,10 +1,15 @@
 @font-face {
+  font-family: "Sobremesa Sans";
+  src: url("../assets/assets/fonts/Roboto.ttf");
+  font-display: swap;
+}
+@font-face {
   font-family: "Young Serif";
   src: url("../assets/assets/fonts/YoungSerif-Regular.ttf");
   font-display: swap;
 }
 :root {
-  font: 16px/1.45 system-ui, sans-serif;
+  font: 16px/1.5 "Sobremesa Sans", system-ui, sans-serif;
   color-scheme: light;
   --paper: #faf6ed;
   --surface: #fffcf6;
@@ -13,49 +18,87 @@
   --forest: #294538;
   --sage: #e6ebdf;
   --line: #dcd5c6;
-  --gutter: clamp(16px, 2.4vw, 48px);
+  --gutter: clamp(16px, 3vw, 24px);
+  --control: 12px;
+  --panel: 16px;
+  --action: var(--forest);
+  --on-action: #fff;
+  --accent: #aa402b;
+  --outline: #87897d;
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
   background: var(--paper);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #211f1b;
+  --surface: #2c2923;
+  --ink: #faf6ed;
+  --muted: #c9c2b5;
+  --action: #b8d5b7;
+  --on-action: var(--forest);
+  --sage: #344238;
+  --line: #544e42;
+  --accent: #ffab93;
+  --outline: #908979;
 }
 * { box-sizing: border-box }
 body { margin: 0 }
 [hidden] { display: none !important }
-header, main { padding-inline: var(--gutter) }
+header, main { padding-inline: max(var(--gutter), (100% - 1120px) / 2) }
 header, .heading, .tools, nav, .line { display: flex; align-items: center; flex-wrap: wrap; gap: 16px }
-header { background: var(--surface); padding-block: 12px; border-bottom: 1px solid var(--line) }
-header nav { flex: 1 }
+header { background: var(--surface); padding-block: 12px }
+header nav { flex: 1; min-width: 0 }
 header nav > button { flex: 1 }
-header #back { font-family: "Young Serif", Georgia, serif; color: var(--forest); border-color: transparent; background: transparent }
-header a { color: var(--forest); padding: 10px 6px }
-main { padding-block: 28px 48px }
+header #back { font-family: "Young Serif", Georgia, serif; color: var(--action); border-color: transparent; background: transparent }
+header a { color: var(--action); padding: 10px 6px }
+main { padding-block: 24px 48px }
 h1, h2, h3 { font-family: "Young Serif", Georgia, serif; font-weight: 400; line-height: 1.18 }
-h1 { margin: 0 0 24px; font-size: clamp(1.9rem, 3.2vw, 3rem); color: var(--forest) }
+h1 { margin: 0 0 24px; font-size: clamp(1.9rem, 3vw, 2.375rem); color: var(--ink) }
 h2 { font-size: 1.45rem; margin: 0 0 20px }
 h3 { font-size: 1.1rem; margin: 18px 0 6px }
 p { margin: 12px 0 }
 small { font-size: .86rem }
-button, input, select, textarea { font: inherit; color: inherit; border: 1px solid #bcbfb3; background: var(--surface) }
-button, select, input:not([type=checkbox]), textarea { min-height: 48px; padding: 9px 16px; border-radius: 12px }
+button, input, select, textarea { font: inherit; color: inherit; border: 1px solid var(--outline); background: var(--surface) }
+button, select, input:not([type=checkbox]), textarea { min-height: 48px; padding: 9px 16px; border-radius: var(--control) }
 button, select { cursor: pointer }
-button { border-radius: 24px }
+button { font-weight: 550; border-color: var(--line); transition: color .15s ease }
+button:active { outline: 1px solid var(--action) }
+@media (prefers-reduced-motion: reduce) { button { transition: none } }
 button:hover { background: var(--sage) }
 button:disabled { opacity: .55; cursor: default }
-:focus-visible { outline: 3px solid #a55031; outline-offset: 2px }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
 nav button { border-color: transparent; background: transparent }
-nav button[aria-current=true] { background: var(--sage); color: var(--forest); font-weight: 650 }
-button.primary { background: var(--forest); color: white; border-color: var(--forest) }
+nav button[aria-current=true] { background: var(--sage); color: var(--action); font-weight: 650 }
+button.primary { background: var(--action); color: var(--on-action); border-color: var(--action) }
 .heading { justify-content: space-between }
+.heading h1, .metrics strong, .meal, #status { overflow-wrap: anywhere }
+#list, #compare { max-width: 880px; margin-inline: auto }
+#rows, #comparison:not(:empty), #priceHistory:not(:empty) {
+  padding: 8px clamp(16px, 3vw, 24px) 16px;
+  margin-top: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--panel);
+}
+#rows h3 { color: var(--accent) }
+.line:last-child { border-bottom: 0 }
+.line > span { font-weight: 600 }
+.line button:last-child { color: var(--accent); font-size: 1.25rem }
+#exampleNote, #compareSource, #offline, #progress { color: var(--muted) }
+#status:empty, #offline:empty { display: none }
+#confirm { width: 100% }
 .heading h1, .heading h2 { margin: 0 }
 .tools, .grid, .metrics { margin: 20px 0 }
 .tools { gap: 12px 16px }
 .line { flex-wrap: nowrap; padding-block: 12px; border-bottom: 1px solid var(--line) }
 .line label { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; overflow-wrap: anywhere }
-.line input { width: 20px; height: 20px; flex: none; accent-color: var(--forest) }
+.line input { width: 20px; height: 20px; flex: none; accent-color: var(--action) }
 .line small { display: block; color: var(--muted) }
 .line input:checked+span { text-decoration: line-through }
-progress { width: 100%; height: 8px; accent-color: var(--forest) }
+progress { width: 100%; height: 8px; accent-color: var(--action) }
 .metrics, .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(150px,100%),1fr)); gap: 16px }
-.metrics { background: var(--sage); padding: 20px; border-radius: 16px }
+.metrics { background: var(--sage); padding: 20px; border-radius: var(--panel) }
 .metrics strong { display: block; margin-top: 6px; font: 1.55rem "Young Serif", Georgia, serif }
 label:not(.line label) { display: grid; gap: 6px }
 input, select, textarea { min-width: 0; max-width: 100% }
@@ -71,13 +114,14 @@ dialog :is(select,input:not([type=checkbox]),textarea) { width: 100% }
 .meal small, .meal button { display: block; margin-top: 8px }
 
 .budget-switch, #simulationBalance { display: none }
-.budget-layout { display: grid; grid-template-columns: 1.1fr 1fr 1fr; align-items: start; gap: 24px }
-.budget-panel { min-width: 0; padding: clamp(20px,2vw,32px); background: var(--surface); border: 1px solid var(--line); border-radius: 16px }
+.budget-layout { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: start; gap: 16px }
+.budget-panel { min-width: 0; padding: clamp(16px,2vw,24px); background: var(--surface); border: 1px solid var(--line); border-radius: var(--panel) }
 .summary { grid-column: 1/-1; background: var(--forest); color: #fffaf0 }
 .summary .heading { margin-bottom: 24px }
-.summary button { background: var(--paper); color: var(--forest) }
+.summary button { background: #faf6ed; color: var(--forest) }
 #figures { grid-template-columns: 1.3fr repeat(5,minmax(0,1fr)); padding: 0; margin: 0; background: transparent; align-items: stretch }
-#figures > div { min-width: 0; border-top: 1px solid #809486; padding-top: 14px; overflow-wrap: anywhere; font-size: .94rem }
+#figures strong { margin-top: auto; padding-top: 8px }
+#figures > div { display: flex; flex-direction: column; min-width: 0; border-top: 1px solid #809486; padding-top: 14px; overflow-wrap: anywhere; font-size: .94rem }
 #figures > div:first-child strong { font-size: clamp(2rem,3vw,3rem) }
 #forecast { margin: 24px 0 0; color: #e1e9dc }
 #simulation { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 16px; margin: 0 }
@@ -85,7 +129,8 @@ dialog :is(select,input:not([type=checkbox]),textarea) { width: 100% }
 #spentHint { color: var(--muted) }
 #simulation button { justify-self: start }
 #months article + article { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px }
-#months h3 { margin: 0 0 10px; text-transform: capitalize }
+#months h3 { margin: 0 0 12px }
+#months h3::first-letter { text-transform: uppercase }
 #months article div { display: flex; justify-content: space-between; gap: 16px; padding-block: 4px }
 #months article strong { text-align: right }
 #months small { display: block; margin-top: 6px; color: var(--muted) }
@@ -94,24 +139,34 @@ dialog :is(select,input:not([type=checkbox]),textarea) { width: 100% }
   #ajustes { grid-row: span 2 }
   #figures { grid-template-columns: repeat(3,minmax(0,1fr)) }
 }
-@media (max-width: 850px) {
+@media (max-width: 1000px) {
   header { gap: 8px; justify-content: space-between }
-  header nav, .budget-switch { gap: 10px; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; padding: 4px }
-  header nav { order: 1; flex: 1 1 100%; min-width: 0 }
-  nav > *, header nav > button { flex: none }
+  header nav { order: 1; flex: 1 1 100%; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px }
+  header nav > button { padding: 8px 4px; font-size: .875rem; line-height: 1.25; height: 100%; overflow-wrap: anywhere }
+  header nav a { grid-column: 1 / -1; text-align: center; padding: 4px; font-size: .875rem }
 }
 @media (max-width: 650px) {
   main { padding-block: 20px 36px }
-  .budget-switch { display: flex; margin: 0 0 16px }
+  .budget-switch { margin: 0 0 16px }
   .budget-switch button { padding-inline: 12px }
   .budget-layout { display: block }
   .budget-panel { display: none }
   #budget[data-view=saldo] #saldo, #budget[data-view=ajustes] #ajustes,
   #budget[data-view=menu] #menu, #budget[data-view=historial] #historial, #simulationBalance { display: block }
-  #simulationBalance { font-weight: 650; color: var(--forest) }
+  #simulationBalance { font-weight: 650; color: var(--action) }
   #figures { grid-template-columns: repeat(2,minmax(0,1fr)) }
-  #figures > div:first-child { grid-column: 1/-1 }
+  #figures > div:first-child, #figures > div:last-child { grid-column: 1/-1 }
   .line { display: grid; grid-template-columns: 1fr auto; gap: 12px }
   .line button { justify-self: start }
-  #share { max-width: 55% }
+  #share { max-width: 50%; padding-inline: 8px }
+  header #back { padding-inline: 0 }
+  #lists, .tools > button { flex: 1 1 140px }
+  .line button:last-child { justify-self: end }
+  .budget-switch { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px }
+  .budget-switch button { background: var(--surface) }
+  .budget-switch button[aria-current=true] { background: var(--sage) }
+  #simulation { grid-template-columns: 1fr }
+  #months article div { flex-wrap: wrap }
+  .metrics { grid-template-columns: 1fr }
+  #exampleNote { margin-top: 0; font-size: .875rem }
 }

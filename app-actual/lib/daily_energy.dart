@@ -12,7 +12,8 @@ class DailyEnergyPage extends StatelessWidget {
       final consumed = journal.consumedOn(today);
       final target = journal.target;
       final difference = target == null ? null : target - consumed;
-      return Scaffold(
+      return _SectionPage(
+        maxWidth: 896,
         appBar: AppBar(title: const Text('Mis objetivos')),
         body: Center(
           child: ConstrainedBox(
@@ -312,7 +313,8 @@ class _EnergyEstimatePageState extends State<_EnergyEstimatePage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => _SectionPage(
+    maxWidth: 560,
     appBar: AppBar(title: const Text('Estimar calorías diarias')),
     body: Center(
       child: ConstrainedBox(

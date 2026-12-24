@@ -470,7 +470,8 @@ class _RetailOfferPageState extends State<_RetailOfferPage> {
       'Hidratos (g)',
       'Grasa (g)',
     ];
-    return Scaffold(
+    return _SectionPage(
+      maxWidth: 620,
       appBar: AppBar(title: Text(widget.product.name)),
       body: Center(
         child: ConstrainedBox(

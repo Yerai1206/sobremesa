@@ -59,7 +59,7 @@ class _HabitState extends State<_HabitPage> {
       ...all.map((a) => DateTime.parse(a.day).year),
       ...passport.map((s) => int.parse(s.substring(0, 4))),
     }.toList()..sort((a, b) => b.compareTo(a));
-    return Scaffold(
+    return _SectionPage(
       appBar: AppBar(title: const Text('Hábitos y resumen anual')),
       body: ListView(
         padding: const EdgeInsets.all(16),

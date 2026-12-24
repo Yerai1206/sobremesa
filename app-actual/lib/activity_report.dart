@@ -175,7 +175,8 @@ class _ReportState extends State<_ReportPage> {
       return target == null ? '' : ' / ${_euros(target * 100)}';
     }
 
-    return Scaffold(
+    return _SectionPage(
+      maxWidth: 960,
       appBar: AppBar(title: const Text('Estadísticas e informes')),
       body: ListView(
         padding: const EdgeInsets.all(16),

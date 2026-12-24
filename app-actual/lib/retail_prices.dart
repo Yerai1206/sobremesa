@@ -311,20 +311,27 @@ class _RetailPricesPageState extends State<RetailPricesPage> {
       builder: (context, viewport) {
         final basket = widget.journal.retailBasket;
         final wide = viewport.maxWidth >= 860;
-        return Scaffold(
+        return _SectionPage(
+          maxWidth: _TableStyle.page,
           appBar: AppBar(
+            titleSpacing: viewport.maxWidth<480 ? 12 : widget.embedded ? 24 : 16,
             automaticallyImplyLeading: !widget.embedded,
-            title: const Text('Supermercados'),
+            title: Text('Supermercados',style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize:viewport.maxWidth<480?18:widget.embedded?32:24)),
             actions: [
               IconButton(
                 tooltip: 'Comparar mi cesta',
                 icon: const Icon(Icons.storefront_outlined),
                 onPressed: () => _compareCurrentBasket(),
               ),
-              if (!wide)
+              if (!wide && viewport.maxWidth < 360)
+                IconButton(tooltip:_mobileBasket?'Productos':'Cesta (${basket.length})',
+                  onPressed:()=>_switchMobilePanel(!_mobileBasket),
+                  icon:Icon(_mobileBasket?Icons.list:Icons.shopping_basket_outlined))
+              else if (!wide)
                 Padding(
                   padding: const EdgeInsets.only(right: 10),
                   child: TextButton.icon(
+                    style:TextButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:8)),
                     onPressed: () => _switchMobilePanel(!_mobileBasket),
                     icon: const Icon(Icons.shopping_basket_outlined),
                     label: Text(
@@ -334,7 +341,7 @@ class _RetailPricesPageState extends State<RetailPricesPage> {
                 ),
             ],
           ),
-          body: Column(children:[if(widget.onShopping!=null) ListTile(leading:const Icon(Icons.checklist), title:const Text('Listas y presupuesto'), trailing:const Icon(Icons.chevron_right), onTap:widget.onShopping), Expanded(child: SafeArea(
+          body: Column(children:[if(widget.onShopping!=null) Card(margin:EdgeInsets.symmetric(horizontal:viewport.maxWidth<480?16:24,vertical:8),child:ListTile(leading:const Icon(Icons.checklist), title:const Text('Listas y presupuesto'), trailing:const Icon(Icons.arrow_forward), onTap:widget.onShopping)), Expanded(child: SafeArea(
             child: _body(
               context,
               wide: wide,
@@ -365,10 +372,10 @@ class _RetailPricesPageState extends State<RetailPricesPage> {
           product,
     ]);
     final basketSection = Material(
-      color: _colors(context).surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(24),
+      color: _colors(context).surfaceContainerLow,
+      shape: _TableStyle.panel.copyWith(side:BorderSide(color:_colors(context).outlineVariant)),
       child: Padding(
-        padding: EdgeInsets.all(narrow ? 14 : 20),
+        padding: EdgeInsets.all(narrow ? 16 : 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -388,18 +395,12 @@ class _RetailPricesPageState extends State<RetailPricesPage> {
             const SizedBox(height: 12),
             if (selected.isEmpty)
               const Text('Añade un producto para comparar precios.'),
-            for (final item in selected)
+            for (final item in selected) ...[
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: _ProductPhoto(item.id, size: 42),
                 title: Text(item.name),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(_productAmount(item, basket[item.id]!)),
-                    _productNutrition(item),
-                  ],
-                ),
+                subtitle: Text(_productAmount(item, basket[item.id]!)),
                 onTap: () => _changeAmount(item),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -436,6 +437,9 @@ class _RetailPricesPageState extends State<RetailPricesPage> {
                   ],
                 ),
               ),
+              Align(alignment:Alignment.centerLeft,child:_productNutrition(item)),
+              const Divider(height:24),
+            ],
             if (selected.isNotEmpty) ...[
               const Text(
                 'Toca la cantidad para pesar. En el menú de cada producto puedes añadir su precio y etiqueta nutricional por tienda.',
@@ -467,9 +471,9 @@ class _RetailPricesPageState extends State<RetailPricesPage> {
               Expanded(child: ListView(
             controller: _scroll,
             padding: EdgeInsets.fromLTRB(
-              narrow ? 16 : 30,
+              narrow ? 16 : 24,
               8,
-              narrow ? 16 : 30,
+              narrow ? 16 : 24,
               30,
             ),
             children: [
@@ -523,7 +527,7 @@ class _RetailPricesPageState extends State<RetailPricesPage> {
               )),
               if (wide)
                 SizedBox(
-                  width: 385,
+                  width: 384,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(0, 8, 24, 8),
                     child: SingleChildScrollView(
@@ -876,20 +880,16 @@ class _RetailPricesPageState extends State<RetailPricesPage> {
         LayoutBuilder(
           builder: (context, space) {
             final columns = ((space.maxWidth + 12) / (180 * MediaQuery.textScalerOf(context).scale(1))).floor().clamp(1, 5);
-            final width = (space.maxWidth - (columns - 1) * 12) / columns;
-            return Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                for (final item in visible.skip(page*_pageSize).take(_pageSize))
-                  SizedBox(
-                    key: ValueKey(item.id),
-                    width: width,
-                    child: _productCard(context, item,
-                      recommendation: recommendations[item.id]?.detail),
-                  ),
-              ],
-            );
+            final products=visible.skip(page*_pageSize).take(_pageSize).toList();
+            return Column(spacing:16,children:[
+              for(int i=0;i<products.length;i+=columns)
+                IntrinsicHeight(child:Row(spacing:16,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+                  for(final item in products.skip(i).take(columns))
+                    Expanded(key:ValueKey(item.id),child:_productCard(context,item,recommendation:recommendations[item.id]?.detail)),
+                  if(products.length-i<columns)
+                    for(int j=products.length-i;j<columns;j++) const Expanded(child:SizedBox.shrink()),
+                ])),
+            ]);
           },
         ),
         if(lastPage>0) Row(mainAxisAlignment: MainAxisAlignment.center,children:[
@@ -1108,7 +1108,7 @@ class _RetailPricesPageState extends State<RetailPricesPage> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         side: BorderSide(color: _colors(context).outlineVariant),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: InkWell(
         onTap: quantity == null
@@ -1127,7 +1127,7 @@ class _RetailPricesPageState extends State<RetailPricesPage> {
               Stack(
                 alignment: Alignment.topRight,
                 children: [
-                  Center(child: _importedRows.containsKey(item.id) ? SizedBox(height:88,child:Center(child:_marketImage(_importedRows[item.id]!))) : _ProductPhoto(item.id, size: 88)),
+                  Center(child: _importedRows.containsKey(item.id) ? SizedBox(height:72,child:Center(child:_marketImage(_importedRows[item.id]!))) : _ProductPhoto(item.id, size: 72)),
                   IconButton(
                     tooltip: 'Elegir cantidad de ${item.name}',
                     onPressed: () => _changeAmount(item),
@@ -1142,7 +1142,7 @@ class _RetailPricesPageState extends State<RetailPricesPage> {
               ),
               const SizedBox(height: 4),
               SizedBox(
-                height: 46,
+                height: MediaQuery.textScalerOf(context).scale(48),
                 child: Center(
                   child: Text(
                     [item.name, _importedRows[item.id]?['format'] ?? _importedRows[item.id]?['brand']].whereType<String>().where((s)=>s.isNotEmpty).join(' · '),
@@ -1178,6 +1178,7 @@ class _RetailPricesPageState extends State<RetailPricesPage> {
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(color: _colors(context).primary),
                   ),
                 ),
+              const Spacer(),
               const SizedBox(height: 8),
               if (quantity == null)
                 const Row(

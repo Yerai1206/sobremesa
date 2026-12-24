@@ -58,7 +58,7 @@ class _SettingsState extends State<_SystemSettings> {
     Map<String, String> values,
     String fallback,
   ) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     child: DropdownButtonFormField<String>(
       decoration: InputDecoration(labelText: label),
       isExpanded: true,
@@ -134,12 +134,15 @@ class _SettingsState extends State<_SystemSettings> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => _SectionPage(
     appBar: AppBar(title: Text(tr('Ajustes', 'Settings'))),
     body: ListView(
+      padding: const EdgeInsets.only(bottom: 40),
       children: [
+        Padding(padding:const EdgeInsets.fromLTRB(16,16,16,8),child:Text(tr('Tu cuenta y tu cocina','Account and kitchen'),style:Theme.of(context).textTheme.titleLarge)),
         if (context.findAncestorStateOfType<_AccountGateState>() case final gate?) ListTile(leading: const Icon(Icons.logout), title: const Text('Cerrar sesión'), onTap: gate.logout),
         ListTile(
+          leading:const Icon(Icons.manage_accounts_outlined),
           title: Text(
             tr(
               'Datos personales y preferencias',
@@ -155,6 +158,7 @@ class _SettingsState extends State<_SystemSettings> {
           onTap: widget.shell._openKitchenQuiz,
         ),
         ListTile(
+          leading:const Icon(Icons.balance),
           title: Text(
             tr(
               'Objetivos y perfiles nutricionales',
@@ -164,6 +168,7 @@ class _SettingsState extends State<_SystemSettings> {
           onTap: widget.shell._openBalance,
         ),
         ListTile(
+          leading:const Icon(Icons.home_outlined),
           title: Text(tr('Gestionar hogares', 'Manage households')),
           onTap: () => Navigator.push(
             context,

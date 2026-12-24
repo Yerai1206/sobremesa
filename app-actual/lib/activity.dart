@@ -213,25 +213,30 @@ class _ActivityState extends State<_ActivityPage> {
                       e.day.compareTo(_dayKey(range!.end)) <= 0)),
         )
         .toList();
-    return Scaffold(
+    return _SectionPage(
       appBar: AppBar(title: const Text('Mi actividad')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          FilledButton.tonal(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => _ReportPage(home)),
+          _AdaptiveFields(
+            first: FilledButton.tonalIcon(
+              icon: const Icon(Icons.bar_chart_outlined),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => _ReportPage(home)),
+              ),
+              label: const Text('Estadísticas e informes'),
             ),
-            child: const Text('Estadísticas e informes'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => _HabitPage(home)),
+            second: OutlinedButton.icon(
+              icon: const Icon(Icons.calendar_today_outlined),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => _HabitPage(home)),
+              ),
+              label: const Text('Hábitos y resumen anual'),
             ),
-            child: const Text('Hábitos y resumen anual'),
           ),
+          const SizedBox(height: 16),
           Wrap(
             spacing: 12,
             children: [

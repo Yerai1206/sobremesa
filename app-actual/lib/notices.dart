@@ -186,7 +186,7 @@ class _NoticeState extends State<_NoticePage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => _SectionPage(
     appBar: AppBar(title: const Text('Notificaciones')),
     body: ListView(
       children: [

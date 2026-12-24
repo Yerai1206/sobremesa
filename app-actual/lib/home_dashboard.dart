@@ -266,7 +266,7 @@ class _HomeDashboardState extends State<_HomeDashboard> {
                       detail,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: _HomeStyle.numbers.copyWith(
+                      style: _TableStyle.numbers.copyWith(
                         color: colors.onSurfaceVariant,
                         height: 1.4,
                       ),
@@ -293,7 +293,7 @@ class _HomeDashboardState extends State<_HomeDashboard> {
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     final roomy = width >= 760 * scale;
     final style = TextButton.styleFrom(
-      shape: _HomeStyle.control,
+      shape: _TableStyle.control,
       foregroundColor: colors.onSurfaceVariant,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
     );
@@ -464,7 +464,7 @@ class _HomeDashboardState extends State<_HomeDashboard> {
                         foregroundColor: colors.onSurfaceVariant,
                         backgroundColor: colors.surfaceContainerLow,
                         side: BorderSide(color: colors.outlineVariant),
-                        shape: _HomeStyle.control,
+                        shape: _TableStyle.control,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
                           vertical: 8,
@@ -612,7 +612,7 @@ class _HomeDashboardState extends State<_HomeDashboard> {
                           ? 48 + 72 * scale
                           : 48 + 96 * scale,
                       child: Row(
-                        spacing: _HomeStyle.gap,
+                        spacing: _TableStyle.gap,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Expanded(flex: 6, child: cards[id]!),
@@ -630,7 +630,7 @@ class _HomeDashboardState extends State<_HomeDashboard> {
                   controls(box.maxWidth),
                   const SizedBox(height: 16),
                   Column(
-                    spacing: _HomeStyle.gap,
+                    spacing: _TableStyle.gap,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: rows,
                   ),
@@ -644,17 +644,6 @@ class _HomeDashboardState extends State<_HomeDashboard> {
   }
 }
 
-class _HomeStyle {
-  static const desktop = 1040.0;
-  static const gap = 16.0;
-  static const control = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(12)),
-  );
-  static const numbers = TextStyle(
-    fontFeatures: [FontFeature.tabularFigures()],
-  );
-}
-
 class _HomeFrame extends StatelessWidget {
   const _HomeFrame({required this.child});
   final Widget child;
@@ -665,7 +654,7 @@ class _HomeFrame extends StatelessWidget {
         horizontal: MediaQuery.sizeOf(context).width < 680 ? 16 : 24,
       ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1120),
+        constraints: const BoxConstraints(maxWidth: _TableStyle.content),
         child: child,
       ),
     ),
@@ -682,11 +671,11 @@ class _MealFeature extends StatelessWidget {
   Widget summary(Recipe dish) => Container(
     decoration: BoxDecoration(
       color: _paper.withValues(alpha: .09),
-      borderRadius: _HomeStyle.control.borderRadius,
+      borderRadius: _TableStyle.control.borderRadius,
     ),
     padding: const EdgeInsets.all(20),
     child: DefaultTextStyle(
-      style: _HomeStyle.numbers.copyWith(
+      style: _TableStyle.numbers.copyWith(
         color: _paper,
         fontSize: 15,
         height: 1.35,
@@ -737,7 +726,10 @@ class _MealFeature extends StatelessWidget {
       children: [
         Icon(icon, color: _paper, size: 18),
         Flexible(
-          child: Text(value, style: _HomeStyle.numbers.copyWith(color: _paper)),
+          child: Text(
+            value,
+            style: _TableStyle.numbers.copyWith(color: _paper),
+          ),
         ),
       ],
     );
@@ -781,7 +773,7 @@ class _MealFeature extends StatelessWidget {
           style: FilledButton.styleFrom(
             backgroundColor: _paper,
             foregroundColor: _forest,
-            shape: _HomeStyle.control,
+            shape: _TableStyle.control,
           ),
           onPressed: open,
           icon: const Icon(Icons.arrow_forward, size: 20),

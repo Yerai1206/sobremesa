@@ -305,7 +305,7 @@ class _KitchenAssistantState extends State<_KitchenAssistant> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => _SectionPage(
     appBar: AppBar(title: const Text('Asistente Sobremesa')),
     body: SafeArea(
       child: Column(
@@ -318,39 +318,111 @@ class _KitchenAssistantState extends State<_KitchenAssistant> {
               padding: const EdgeInsets.all(16),
               children: [
                 if (messages.isEmpty)
-                  const Text(
-                    'Consulta tu despensa o prueba «Somos 3, tengo pollo y arroz y dispongo de 20 minutos».',
+                  Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const BowlLogo(),
+                          const SizedBox(height: 16),
+                          Text(
+                            '¿En qué te ayudo?',
+                            style: Theme.of(context).textTheme.headlineMedium,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Cuéntame qué tienes en la nevera, para cuántas personas cocinas y de cuánto tiempo dispones.',
+                            style: Theme.of(context).textTheme.bodyLarge,
+                          ),
+                          const SizedBox(height: 16),
+                          for (final prompt in [
+                            'Somos 3, tengo pollo y arroz y dispongo de 20 minutos',
+                            '¿Qué tengo en la despensa?',
+                          ])
+                            TextButton.icon(
+                              icon: const Icon(Icons.north_west, size: 18),
+                              label: Text(prompt),
+                              onPressed: () {
+                                input.value = TextEditingValue(
+                                  text: prompt,
+                                  selection: TextSelection.collapsed(
+                                    offset: prompt.length,
+                                  ),
+                                );
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
                 for (final m in messages.reversed)
-                  ListTile(
-                    title: Text(m.who),
-                    subtitle: SelectableText(m.text),
+                  Align(
+                    alignment: m.who == 'Tú'
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
+                    child: Container(
+                      constraints: const BoxConstraints(maxWidth: 580),
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: m.who == 'Tú'
+                            ? _colors(context).primaryContainer
+                            : _colors(context).surfaceContainerLow,
+                        border: Border.all(
+                          color: _colors(context).outlineVariant,
+                        ),
+                        borderRadius: _TableStyle.panel.borderRadius,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 4,
+                        children: [
+                          Text(
+                            m.who,
+                            style: TextStyle(
+                              color: _colors(context).primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          SelectableText(
+                            m.text,
+                            style: Theme.of(context).textTheme.bodyLarge,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
               ],
             ),
           ),
-          Row(
-            children: [
-              IconButton(
-                tooltip: 'Dictar consulta',
-                onPressed: working ? null : dictate,
-                icon: Icon(microphone == null ? Icons.mic : Icons.stop),
-              ),
-              Expanded(
-                child: TextField(
-                  controller: input,
-                  onSubmitted: (_) => send(),
-                  decoration: const InputDecoration(
-                    hintText: 'Pregúntame lo que quieras…',
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
+            child: Row(
+              spacing: 8,
+              children: [
+                IconButton(
+                  tooltip: 'Dictar consulta',
+                  onPressed: working ? null : dictate,
+                  icon: Icon(microphone == null ? Icons.mic : Icons.stop),
+                ),
+                Expanded(
+                  child: TextField(
+                    controller: input,
+                    onSubmitted: (_) => send(),
+                    decoration: const InputDecoration(
+                      hintText: 'Pregúntame lo que quieras…',
+                    ),
                   ),
                 ),
-              ),
-              IconButton(
-                tooltip: 'Enviar',
-                onPressed: working ? null : send,
-                icon: const Icon(Icons.send),
-              ),
-            ],
+                IconButton.filled(
+                  tooltip: 'Enviar',
+                  onPressed: working ? null : send,
+                  icon: const Icon(Icons.send),
+                ),
+              ],
+            ),
           ),
         ],
       ),

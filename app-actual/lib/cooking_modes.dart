@@ -56,14 +56,18 @@ class _CookingModesState extends State<_CookingModes> {
       h.journal._preferences?.getString(_TableState.key) ?? '{}',
     ) as Map;
     final pantry = PantryBalance(h.stock);
-    final rates = <String,double>{};
-    for(final price in h.journal.prices.where((p)=>p.grams>0)){
-      final rate=price.cents/price.grams;
-      if(rate<(rates[price.ingredient]??double.infinity))rates[price.ingredient]=rate;
+    final rates = <String, double>{};
+    for (final price in h.journal.prices.where((p) => p.grams > 0)) {
+      final rate = price.cents / price.grams;
+      if (rate < (rates[price.ingredient] ?? double.infinity))
+        rates[price.ingredient] = rate;
     }
-    final costs=<Recipe,double?>{};
-    double? euros(Recipe r)=>costs.putIfAbsent(r,()=>pantry.purchaseCost(r,people,rates));
-    int urgent(Recipe r)=>r.ingredients.where((i)=>pantry.urgent.contains(_normalize(i.name))).length;
+    final costs = <Recipe, double?>{};
+    double? euros(Recipe r) =>
+        costs.putIfAbsent(r, () => pantry.purchaseCost(r, people, rates));
+    int urgent(Recipe r) => r.ingredients
+        .where((i) => pantry.urgent.contains(_normalize(i.name)))
+        .length;
 
     final results = h.boardRecipes.where((r) {
       final words = _normalize('${r.name} ${r.steps}'),
@@ -111,13 +115,14 @@ class _CookingModesState extends State<_CookingModes> {
             ),
       );
     final shown = mode == 'Ruleta' ? draw : results.take(30);
-    return Scaffold(
+    return _SectionPage(
       appBar: AppBar(title: const Text('Modos de cocina')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Wrap(
-            spacing: 6,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               for (final s in labels)
                 ChoiceChip(
@@ -127,21 +132,28 @@ class _CookingModesState extends State<_CookingModes> {
                 ),
             ],
           ),
+          const SizedBox(height: 16),
           if (mode == 'Batch cooking')
             FilledButton(
               onPressed: h.batchWeek,
               child: const Text('Preparar varias comidas de la semana'),
             )
           else ...[
-            ListTile(
-              title: Text('$people comensales'),
-              leading: IconButton(
-                icon: const Icon(Icons.remove),
-                onPressed: people > 1 ? () => setState(() => people--) : null,
-              ),
-              trailing: IconButton(
-                icon: const Icon(Icons.add),
-                onPressed: () => setState(() => people++),
+            Card(
+              margin: const EdgeInsets.only(bottom: 16),
+              child: ListTile(
+                title: Text(
+                  '$people ${people == 1 ? "comensal" : "comensales"}',
+                  textAlign: TextAlign.center,
+                ),
+                leading: IconButton(
+                  icon: const Icon(Icons.remove),
+                  onPressed: people > 1 ? () => setState(() => people--) : null,
+                ),
+                trailing: IconButton(
+                  icon: const Icon(Icons.add),
+                  onPressed: () => setState(() => people++),
+                ),
               ),
             ),
             if (mode == 'Fin de mes')

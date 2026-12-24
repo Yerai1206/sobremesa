@@ -8,6 +8,52 @@ const _brandLine = 'La mesa está puesta.';
 
 ColorScheme _colors(BuildContext context) => Theme.of(context).colorScheme;
 
+abstract final class _TableStyle {
+  static const desktop = 1040.0;
+  static const content = 1120.0;
+  static const page = content + 48;
+  static const reading = 784.0;
+  static const gap = 16.0;
+  static const control = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(12)),
+  );
+  static const panel = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(16)),
+  );
+  static const numbers = TextStyle(
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+}
+
+/// Centra la barra, el contenido y las acciones de cada pantalla secundaria.
+class _SectionPage extends StatelessWidget {
+  const _SectionPage({
+    required this.appBar,
+    required this.body,
+    this.bottomNavigationBar,
+    this.maxWidth = _TableStyle.reading,
+  });
+  final PreferredSizeWidget appBar;
+  final Widget body;
+  final Widget? bottomNavigationBar;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: _colors(context).surface,
+    child: Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: Scaffold(
+          appBar: appBar,
+          body: body,
+          bottomNavigationBar: bottomNavigationBar,
+        ),
+      ),
+    ),
+  );
+}
+
 ThemeData _tableTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final scheme =
@@ -47,19 +93,30 @@ ThemeData _tableTheme(Brightness brightness) {
     color: scheme.onSurface,
   );
   const corners = BorderRadius.all(Radius.circular(16));
-  const shape = RoundedRectangleBorder(borderRadius: corners);
+  const shape = _TableStyle.panel;
   final border = OutlineInputBorder(
     borderRadius: corners,
     borderSide: BorderSide(color: scheme.outline),
   );
   final button = ButtonStyle(
-    shape: const WidgetStatePropertyAll(StadiumBorder()),
+    shape: const WidgetStatePropertyAll(_TableStyle.control),
     minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
     padding: const WidgetStatePropertyAll(
       EdgeInsets.symmetric(horizontal: 20, vertical: 12),
     ),
   );
   return base.copyWith(
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      shape: _TableStyle.panel,
+      elevation: 1,
+      hoverElevation: 2,
+      backgroundColor: scheme.primary,
+      foregroundColor: scheme.onPrimary,
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: scheme.primary,
+      linearTrackColor: scheme.surfaceContainerHighest,
+    ),
     scaffoldBackgroundColor: scheme.surface,
     textTheme: base.textTheme.copyWith(
       headlineLarge: editorial(38),
@@ -72,16 +129,48 @@ ThemeData _tableTheme(Brightness brightness) {
       foregroundColor: scheme.onSurface,
       surfaceTintColor: Colors.transparent,
       centerTitle: false,
+      scrolledUnderElevation: 0,
       titleTextStyle: editorial(23),
     ),
     filledButtonTheme: FilledButtonThemeData(style: button),
-    outlinedButtonTheme: OutlinedButtonThemeData(style: button),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: button.copyWith(
+        side: WidgetStatePropertyAll(BorderSide(color: scheme.outlineVariant)),
+      ),
+    ),
     textButtonTheme: TextButtonThemeData(style: button),
-    iconButtonTheme: const IconButtonThemeData(style: ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(44, 44)))),
-    textSelectionTheme: TextSelectionThemeData(cursorColor: scheme.primary, selectionColor: scheme.primary.withValues(alpha: .22), selectionHandleColor: scheme.primary),
-    scrollbarTheme: ScrollbarThemeData(radius: const Radius.circular(8), thickness: const WidgetStatePropertyAll(6), thumbColor: WidgetStatePropertyAll(scheme.primary.withValues(alpha: .45))),
-    listTileTheme: const ListTileThemeData(contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4), minVerticalPadding: 8, horizontalTitleGap: 12),
-    expansionTileTheme: ExpansionTileThemeData(tilePadding: const EdgeInsets.symmetric(horizontal: 16), iconColor: scheme.primary, shape: shape, collapsedShape: shape),
+    iconButtonTheme: const IconButtonThemeData(
+      style: ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(44, 44))),
+    ),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: scheme.primary,
+      selectionColor: scheme.primary.withValues(alpha: .22),
+      selectionHandleColor: scheme.primary,
+    ),
+    scrollbarTheme: ScrollbarThemeData(
+      radius: const Radius.circular(8),
+      thickness: const WidgetStatePropertyAll(6),
+      thumbColor: WidgetStatePropertyAll(scheme.primary.withValues(alpha: .45)),
+    ),
+    listTileTheme: ListTileThemeData(
+      iconColor: scheme.secondary,
+      subtitleTextStyle: base.textTheme.bodyMedium?.copyWith(
+        color: scheme.onSurfaceVariant,
+        height: 1.45,
+      ),
+      titleTextStyle: base.textTheme.titleMedium?.copyWith(
+        color: scheme.onSurface,
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      minVerticalPadding: 8,
+      horizontalTitleGap: 12,
+    ),
+    expansionTileTheme: ExpansionTileThemeData(
+      tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+      iconColor: scheme.primary,
+      shape: shape,
+      collapsedShape: shape,
+    ),
     cardTheme: CardThemeData(
       margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       elevation: 0,
@@ -120,7 +209,7 @@ ThemeData _tableTheme(Brightness brightness) {
       backgroundColor: scheme.surfaceContainerLow,
       selectedColor: scheme.primaryContainer,
       side: BorderSide(color: scheme.outlineVariant),
-      shape: const StadiumBorder(),
+      shape: _TableStyle.control,
     ),
     dividerTheme: DividerThemeData(thickness: 1, color: scheme.outlineVariant),
     navigationBarTheme: NavigationBarThemeData(
@@ -170,7 +259,7 @@ class _SobremesaAppState extends State<SobremesaApp> {
   Future<void> _restore() async {
     try {
       final prefs = await ProfilePreferences.getInstance();
-      _systemPrefs=prefs;
+      _systemPrefs = prefs;
       final stored = prefs.getString(_key);
       if (mounted) setState(() => largeText = prefs.getBool(_textKey) ?? false);
       if (mounted && stored != null) {
@@ -189,10 +278,20 @@ class _SobremesaAppState extends State<SobremesaApp> {
   Future<void> setLargeText(BuildContext context, bool value) async {
     setState(() => largeText = value);
     try {
-      if (!await (await ProfilePreferences.getInstance()).setBool(_textKey, value)) throw StateError('text');
+      if (!await (await ProfilePreferences.getInstance()).setBool(
+        _textKey,
+        value,
+      ))
+        throw StateError('text');
     } catch (_) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('El tamaño de letra se aplicará durante esta sesión.')));
+      if (context.mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'El tamaño de letra se aplicará durante esta sesión.',
+            ),
+          ),
+        );
     }
   }
 
@@ -226,14 +325,32 @@ class _SobremesaAppState extends State<SobremesaApp> {
     navigatorObservers: [routes],
     builder: (context, child) {
       final media = MediaQuery.of(context);
-      return MediaQuery(data: largeText
-          ? media.copyWith(textScaler: media.textScaler.clamp(minScaleFactor: 1.3))
-          : media,
-        child: Material(child: Column(verticalDirection: VerticalDirection.up, children: [
-          Expanded(child: child!),
-          ValueListenableBuilder<bool>(valueListenable: routes.visible, builder: (context, visible, _) =>
-            visible ? SafeArea(bottom: false, child: FocusTraversalGroup(child: _NavigationTools(state: shell.currentState))) : const SizedBox.shrink()),
-        ])));
+      return MediaQuery(
+        data: largeText
+            ? media.copyWith(
+                textScaler: media.textScaler.clamp(minScaleFactor: 1.3),
+              )
+            : media,
+        child: Material(
+          child: Column(
+            verticalDirection: VerticalDirection.up,
+            children: [
+              Expanded(child: child!),
+              ValueListenableBuilder<bool>(
+                valueListenable: routes.visible,
+                builder: (context, visible, _) => visible
+                    ? SafeArea(
+                        bottom: false,
+                        child: FocusTraversalGroup(
+                          child: _NavigationTools(state: shell.currentState),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        ),
+      );
     },
     home: SobremesaShell(key: shell),
   );
@@ -321,9 +438,15 @@ class _OpeningTable extends StatelessWidget {
     body: Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: [_BrandLockup(), SizedBox(height: 12), Text(_brandLine),
-          SizedBox(height: 24), SizedBox(width: 120, child: LinearProgressIndicator()),
-          SizedBox(height: 12), Text('Abriendo tu cuaderno…')],
+        children: [
+          _BrandLockup(),
+          SizedBox(height: 12),
+          Text(_brandLine),
+          SizedBox(height: 24),
+          SizedBox(width: 120, child: LinearProgressIndicator()),
+          SizedBox(height: 12),
+          Text('Abriendo tu cuaderno…'),
+        ],
       ),
     ),
   );

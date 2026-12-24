@@ -124,8 +124,9 @@ class _AccountGateState extends State<AccountGate> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
+                constraints: const BoxConstraints(maxWidth: 448),
                 child: Card(
+                  margin: EdgeInsets.zero,
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: Form(
@@ -135,12 +136,12 @@ class _AccountGateState extends State<AccountGate> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const _BrandLockup(compact: false),
+                            const _BrandLockup(),
                             const SizedBox(height: 24),
                             Builder(
                               builder: (c) => Text(
                                 registering ? 'Crear cuenta' : 'Iniciar sesión',
-                                style: Theme.of(c).textTheme.headlineSmall,
+                                style: Theme.of(c).textTheme.headlineMedium,
                               ),
                             ),
                             const SizedBox(height: 16),

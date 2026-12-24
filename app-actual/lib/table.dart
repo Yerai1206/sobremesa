@@ -62,19 +62,19 @@ class _TableState extends State<_TablePage> {
     validator: _requiredText,
   );
   Widget heading(String s) => Padding(
-    padding: const EdgeInsets.only(top: 18, bottom: 10),
+    padding: const EdgeInsets.only(top: 24, bottom: 12),
     child: Text(s, style: Theme.of(context).textTheme.titleLarge),
   );
   Widget action(String label, VoidCallback fn) =>
       FilledButton.tonal(onPressed: busy ? null : fn, child: Text(label));
   Widget row(List<Widget> children) =>
-      Wrap(spacing: 6, runSpacing: 4, children: children);
+      Wrap(spacing: 8, runSpacing: 8, children: children);
   Widget field(
     String label,
     ValueChanged<String> change, {
     bool numeric = false,
   }) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
+    padding: const EdgeInsets.symmetric(vertical: 8),
     child: TextField(
       key: ValueKey(label),
       keyboardType: numeric
@@ -82,13 +82,13 @@ class _TableState extends State<_TablePage> {
           : null,
       decoration: InputDecoration(
         labelText: label,
-        border: const OutlineInputBorder(),
       ),
       onChanged: change,
     ),
   );
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => _SectionPage(
+    maxWidth: 680,
     appBar: AppBar(
       title: Text(
         [
@@ -104,7 +104,7 @@ class _TableState extends State<_TablePage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
           child: ListView(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
             children: switch (widget.index) {
               0 => now(),
               1 => family(),

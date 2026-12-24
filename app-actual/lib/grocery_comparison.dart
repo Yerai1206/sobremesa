@@ -193,7 +193,8 @@ class GroceryComparisonPage extends StatelessWidget {
               if (a.complete) return a.total.compareTo(b.total);
               return a.store.compareTo(b.store);
             });
-        return Scaffold(
+        return _SectionPage(
+          maxWidth: 760,
           appBar: AppBar(title: const Text('Comparar supermercados')),
           body: Center(
             child: ConstrainedBox(

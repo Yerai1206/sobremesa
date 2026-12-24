@@ -11,9 +11,13 @@ const _primaryLinks = [
 const _menuPages = [(2, 'Recetas'), (3, 'Planificar'), (4, 'Menú semanal')];
 
 class _ActionStrip extends StatelessWidget {
-  const _ActionStrip({required this.children, this.fill = false});
+  const _ActionStrip({
+    required this.children,
+    this.fill = false,
+    this.wrap = false,
+  });
   final List<Widget> children;
-  final bool fill;
+  final bool fill, wrap;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -26,6 +30,40 @@ class _ActionStrip extends StatelessWidget {
         return Row(
           spacing: 16,
           children: [for (final child in children) Expanded(child: child)],
+        );
+      }
+      if (wrap) {
+        final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final minWidth = (fill ? 208 : 132) * scale;
+        if (box.maxWidth >= children.length * (minWidth + 8)) {
+          return Row(
+            spacing: 8,
+            children: [for (final child in children) Expanded(child: child)],
+          );
+        }
+        final columns =
+            children.length.isEven && box.maxWidth >= (fill ? 432 : 260) * scale
+            ? 2
+            : 1;
+        return Column(
+          spacing: 8,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (int i = 0; i < children.length; i += columns)
+              if (columns == 1)
+                children[i]
+              else
+                IntrinsicHeight(
+                  child: Row(
+                    spacing: 8,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: children[i]),
+                      Expanded(child: children[i + 1]),
+                    ],
+                  ),
+                ),
+          ],
         );
       }
       return SingleChildScrollView(
@@ -42,13 +80,13 @@ class _MenuTabs extends StatelessWidget {
   final ValueChanged<int> select;
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
     scrollDirection: Axis.horizontal,
     child: Row(
       children: [
         for (final (page, label) in _menuPages)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             child: ChoiceChip(
               label: Text(label),
               selected: index == page,
@@ -117,7 +155,7 @@ class _KitchenSidebar extends StatelessWidget {
                       child: TextButton(
                         onPressed: () => shell._selectPrimary(i),
                         style: TextButton.styleFrom(
-                          shape: _HomeStyle.control,
+                          shape: _TableStyle.control,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 12,
@@ -148,7 +186,7 @@ class _KitchenSidebar extends StatelessWidget {
                 const Spacer(),
                 const Divider(),
                 TextButton.icon(
-                  style: TextButton.styleFrom(shape: _HomeStyle.control),
+                  style: TextButton.styleFrom(shape: _TableStyle.control),
                   onPressed: () => Navigator.push(
                     shell.context,
                     MaterialPageRoute(builder: (_) => _SystemSettings(shell)),
@@ -254,7 +292,7 @@ class _NavigationTools extends StatelessWidget {
               children: [
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    shape: _HomeStyle.control,
+                    shape: _TableStyle.control,
                     side: BorderSide(color: colors.outlineVariant),
                     foregroundColor: colors.onSurfaceVariant,
                   ),
@@ -332,7 +370,16 @@ class _NavigationTools extends StatelessWidget {
             ),
             if (showNav && !singleRow) ...[
               const SizedBox(height: 8),
-              destinations(),
+              Row(
+                children: [
+                  if (inShell)
+                    const Padding(
+                      padding: EdgeInsets.only(right: 8),
+                      child: _BrandLockup(compact: true),
+                    ),
+                  Expanded(child: destinations()),
+                ],
+              ),
             ],
           ],
         ),

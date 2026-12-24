@@ -571,22 +571,24 @@ class _KitchenActionsState extends State<_KitchenActions> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Wrap(
-          spacing: 6,
+          spacing: 8,runSpacing: 8,
           children: [
             for (final tool in [
-              ('Escanear producto', scan),
-              ('Leer ticket', ticket),
-              ('Historial', history),
-              ('Compartir', share),
-              ('Crear espacio', newSpace),
+              ('Escanear producto', scan,Icons.qr_code_scanner),
+              ('Leer ticket', ticket,Icons.receipt_long_outlined),
+              ('Historial', history,Icons.history),
+              ('Compartir', share,Icons.ios_share),
+              ('Crear espacio', newSpace,Icons.add),
             ])
               ActionChip(
+                avatar:Icon(tool.$3,size:18),
                 label: Text(tool.$1),
                 onPressed: enabled ? () => run(tool.$2) : null,
               ),
           ],
         ),
-        Text(valuation()),
+        const SizedBox(height:12),
+        Text(valuation(),style:_TableStyle.numbers.copyWith(color:_colors(context).onSurfaceVariant)),
         for (final item in pantry._items.where(
           (i) => i.name.startsWith('Sobras de ') && (i.daysLeft ?? 0) >= 0,
         ))

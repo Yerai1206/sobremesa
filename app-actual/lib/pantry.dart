@@ -580,17 +580,12 @@ class _PantryPageState extends State<PantryPage> {
                 : order;
           });
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: null,
-        onPressed: _saving || _preferences == null ? null : () => _edit(),
-        icon: const Icon(Icons.add),
-        label: const Text('Añadir'),
-      ),
       body: ListView(
         key: const ValueKey('pantry-list'),
-        padding: const EdgeInsets.only(bottom: 100),
+        padding: const EdgeInsets.only(bottom: 40),
         children: [
-          const PageHeader(
+          PageHeader(
+            action: _CreateAction('Añadir',_saving || _preferences == null ? null : () => _edit()),
             title: 'Mi cocina',
             subtitle: 'Tu despensa, siempre a mano',
           ),
@@ -599,17 +594,18 @@ class _PantryPageState extends State<PantryPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  spacing: 8,
+                _ActionStrip(
+                  wrap: true,
                   children: [
                     for (final space in <String?>[null, ...spaces])
                       ChoiceChip(
-                        label: Text(space ?? 'Todos'),
+                        label: Center(child: Text(space ?? 'Todos',softWrap:true)),
                         selected: _location == space,
                         onSelected: (_) => setState(() => _location = space),
                       ),
                   ],
                 ),
+                const SizedBox(height: 12),
                 _KitchenActions(this),
                 if (widget.onCook != null)
                   TextButton.icon(
@@ -659,9 +655,10 @@ class _PantryPageState extends State<PantryPage> {
                 ),
                 if (_adding) const LinearProgressIndicator(),
                 const SizedBox(height: 8),
+                const SizedBox(height: 8),
                 Material(
                   color: _colors(context).primaryContainer,
-                  borderRadius: BorderRadius.circular(18),
+                  shape: _TableStyle.panel,
                   child: ListTile(
                     leading: const Icon(Icons.inventory_2_outlined),
                     title: Text('${_items.length} alimentos en casa'),
@@ -704,10 +701,10 @@ class _PantryPageState extends State<PantryPage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 16),
                 Wrap(
                   spacing: 8,
-                  runSpacing: 5,
+                  runSpacing: 8,
                   children: [
                     ChoiceChip(
                       label: const Text('Todas las categorías'),
@@ -776,13 +773,13 @@ class _PantryPageState extends State<PantryPage> {
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Wrap(
-                  spacing: 12,
-                  runSpacing: 10,
+                  spacing: 16,
+                  runSpacing: 16,
                   children: [
                     for (final item in results)
                       SizedBox(
                         width: wide
-                            ? (constraints.maxWidth - 60) / 2
+                            ? (constraints.maxWidth - 64) / 2
                             : constraints.maxWidth - 48,
                         child: _PantryTile(
                           item,
